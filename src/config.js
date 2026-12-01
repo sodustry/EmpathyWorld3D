@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,5 +49,29 @@ export function loadConfig(overrides = {}) {
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
   };
-  return { ...config, ...overrides };
+  const merged = { ...config, ...overrides };
+  merged.dbKey = overrides.dbKey ?? resolveDbKey(merged);
+  return merged;
+}
+
+/**
+ * データベース暗号化キーを決める。
+ * - 本番: 環境変数 DB_ENCRYPTION_KEY が必須（キーは DB と別の場所で管理する）。
+ * - 開発: 未設定ならプロジェクト直下の .dbkey（Git 管理外）に自動生成して使う。
+ */
+function resolveDbKey(config) {
+  const fromEnv = process.env.DB_ENCRYPTION_KEY;
+  if (fromEnv) {
+    if (fromEnv.length < 32) throw new Error('DB_ENCRYPTION_KEY は32文字以上にしてください（例: openssl rand -hex 32）。');
+    return fromEnv;
+  }
+  if (config.env === 'production') {
+    throw new Error('本番環境では DB_ENCRYPTION_KEY（データベースの暗号化キー）の設定が必要です。');
+  }
+  const keyFile = path.join(config.root, '.dbkey');
+  if (fs.existsSync(keyFile)) return fs.readFileSync(keyFile, 'utf8').trim();
+  const key = crypto.randomBytes(32).toString('hex');
+  fs.writeFileSync(keyFile, `${key}\n`, { mode: 0o600 });
+  console.log(`開発用のデータベース暗号化キーを作成しました: ${keyFile}（紛失するとデータを読めなくなります）`);
+  return key;
 }

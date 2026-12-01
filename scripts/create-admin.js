@@ -13,7 +13,7 @@ if (!email || !EMAIL_RE.test(email)) {
 }
 
 const config = loadConfig();
-const db = openDatabase(config.dbPath);
+const db = openDatabase(config.dbPath, config.dbKey);
 const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(email);
 
 if (existing) {

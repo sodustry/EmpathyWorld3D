@@ -27,7 +27,7 @@ export function createApp(config) {
   for (const dir of [config.dataDir, config.uploadDir, config.tmpDir, path.join(config.uploadDir, 'models'), path.join(config.uploadDir, 'thumbs')]) {
     fs.mkdirSync(dir, { recursive: true });
   }
-  const db = openDatabase(config.dbPath);
+  const db = openDatabase(config.dbPath, config.dbKey);
   cleanupExpiredSessions(db);
 
   const app = express();

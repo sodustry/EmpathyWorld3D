@@ -9,7 +9,7 @@ import { loadConfig } from '../src/config.js';
 export async function startServer(overrides = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-test-'));
   process.env.DISABLE_RATE_LIMIT = '1';
-  const config = loadConfig({ dataDir, env: 'test', rateLimit: false, ...overrides });
+  const config = loadConfig({ dataDir, env: 'test', rateLimit: false, dbKey: 'test-key-0123456789abcdef0123456789abcdef', ...overrides });
   config.dbPath = path.join(dataDir, 'test.db');
   config.uploadDir = path.join(dataDir, 'uploads');
   config.tmpDir = path.join(dataDir, 'tmp');

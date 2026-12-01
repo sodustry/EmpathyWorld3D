@@ -18,7 +18,7 @@ if (config.env === 'production') {
   process.exit(1);
 }
 fs.mkdirSync(path.join(config.uploadDir, 'models'), { recursive: true });
-const db = openDatabase(config.dbPath);
+const db = openDatabase(config.dbPath, config.dbKey);
 
 async function ensureUser(email, displayName, role) {
   const found = db.prepare('SELECT id FROM users WHERE email = ?').get(email);

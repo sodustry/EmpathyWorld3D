@@ -13,7 +13,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const dest = path.join(config.backupDir, stamp);
 fs.mkdirSync(dest, { recursive: true });
 
-const db = openDatabase(config.dbPath);
+const db = openDatabase(config.dbPath, config.dbKey);
 const dbDest = path.join(dest, 'freeworld3d.db');
 db.prepare('VACUUM INTO ?').run(dbDest);
 db.close();

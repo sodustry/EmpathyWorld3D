@@ -7,6 +7,8 @@ services:
       - "3000:3000"
     environment:
       NODE_ENV: production
+      # データベースの暗号化キー。.env に DB_ENCRYPTION_KEY=... を書いておく（未設定なら起動しない）
+      DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY を .env に設定してください}
       CLAMD_HOST: clamav
       CLAMD_PORT: "3310"
       CONTACT_EMAIL: support@example.com

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'better-sqlite3-multiple-ciphers';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -100,9 +100,58 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `;
 
-export function openDatabase(dbPath) {
+const PLAINTEXT_HEADER = Buffer.from('SQLite format 3\0', 'latin1');
+
+function quoteKey(key) {
+  return `'${String(key).replaceAll("'", "''")}'`;
+}
+
+/** 暗号化されていない（従来の）SQLite ファイルか。 */
+export function isPlaintextDatabase(dbPath) {
+  if (!fs.existsSync(dbPath) || fs.statSync(dbPath).size < PLAINTEXT_HEADER.length) return false;
+  const fd = fs.openSync(dbPath, 'r');
+  try {
+    const head = Buffer.alloc(PLAINTEXT_HEADER.length);
+    fs.readSync(fd, head, 0, head.length, 0);
+    return head.equals(PLAINTEXT_HEADER);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** 暗号化前の DB をその場で暗号化する。 */
+function encryptExistingDatabase(dbPath, key) {
+  const db = new Database(dbPath);
+  try {
+    db.pragma('journal_mode = DELETE'); // WAL の内容を本体に書き戻してから暗号化する
+    db.pragma(`rekey = ${quoteKey(key)}`);
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * データベースを開く。ファイル全体を暗号化する（SQLite3 Multiple Ciphers, ChaCha20-Poly1305）。
+ * 暗号化キーがないと中身（メールアドレスなどの会員情報）を読めない。
+ */
+export function openDatabase(dbPath, key) {
+  if (!key) throw new Error('データベースの暗号化キーが指定されていません。');
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new DatabaseSync(dbPath);
+  if (dbPath !== ':memory:' && isPlaintextDatabase(dbPath)) {
+    encryptExistingDatabase(dbPath, key);
+    console.log(`暗号化されていなかったデータベースを暗号化しました: ${dbPath}`);
+  }
+  const db = new Database(dbPath);
+  db.pragma(`key = ${quoteKey(key)}`);
+  try {
+    db.prepare('SELECT COUNT(*) FROM sqlite_master').get();
+  } catch (err) {
+    db.close();
+    if (err.code === 'SQLITE_NOTADB') {
+      throw new Error('データベースの暗号化キーが正しくありません（DB_ENCRYPTION_KEY を確認してください）。');
+    }
+    throw err;
+  }
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec('PRAGMA busy_timeout = 5000;');

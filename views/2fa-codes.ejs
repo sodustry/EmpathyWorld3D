@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<h1><%= first ? '2段階認証を有効にしました' : '予備コードを作り直しました' %></h1>
+<div class="flash flash-error" role="alert">
+  <p><strong>次の予備コードを、今すぐ安全な場所に保管してください。この画面を閉じると二度と表示されません。</strong></p>
+</div>
+<section class="form-section">
+  <p class="small">スマートフォンをなくした・機種変更したなどで認証アプリを使えないときは、6桁のコードの代わりに予備コードでログインできます。それぞれ1回だけ使えます。</p>
+  <ol class="recovery-codes" id="recovery-codes"><% codes.forEach((c) => { %><li><code><%= c %></code></li><% }) %></ol>
+  <div class="form-actions">
+    <button class="btn btn-ghost" type="button" data-copy="recovery-codes">コピーする</button>
+    <a class="btn btn-primary" href="/settings/2fa">保管しました</a>
+  </div>
+  <p class="small muted">パスワード管理アプリに保存するか、印刷して保管するのがおすすめです。予備コードも使えなくなった場合は、お問い合わせください。</p>
+</section>
+<%- include('partials/foot') %>

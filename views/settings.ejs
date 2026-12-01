@@ -28,6 +28,11 @@
   </form>
 </section>
 <% } %>
+<section class="form-section" id="two-factor">
+  <h2>2段階認証</h2>
+  <p class="small"><%= currentUser.totp_enabled_at ? '✓ 有効です。' : '設定されていません。' %>ログインのときに、パスワードに加えて認証アプリのコードを使います。<%= currentUser.role === 'admin' ? '運営者は必須です。' : '' %></p>
+  <a class="btn btn-ghost" href="/settings/2fa"><%= currentUser.totp_enabled_at ? '2段階認証の設定' : '2段階認証を設定する' %></a>
+</section>
 <section class="form-section" id="email">
   <h2>メールアドレス</h2>
   <p class="small">現在のメールアドレス: <strong><%= currentUser.email %></strong><%= currentUser.email_verified_at ? '（確認済み）' : '（未確認）' %></p>

@@ -135,6 +135,15 @@ export function maskEmail(email) {
   return `${shown}${'*'.repeat(Math.max(3, local.length - shown.length))}@${domain}`;
 }
 
+export function twoFactorChangedMail(config, { to, name, enabled, byAdmin = false }) {
+  const what = enabled ? '有効にしました' : byAdmin ? '運営により解除されました' : '無効にしました';
+  return {
+    to,
+    subject: `【${config.siteName}】2段階認証を${enabled ? '有効にしました' : '解除しました'}`,
+    text: `${name} さん\n\nあなたのアカウントの2段階認証を${what}。\n心当たりがない場合は、すぐにパスワードを変更し、お問い合わせください。${footer(config)}`,
+  };
+}
+
 export function passwordChangedMail(config, { to, name }) {
   return {
     to,

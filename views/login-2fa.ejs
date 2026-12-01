@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<div class="auth-box">
+  <h1>2段階認証</h1>
+  <p class="muted">認証アプリに表示されている6桁のコードを入力してください。</p>
+  <%- include('partials/errors') %>
+  <form class="form" action="/login/2fa" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field">
+      <label for="code">確認コード</label>
+      <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">ログイン</button>
+  </form>
+  <details class="small">
+    <summary>認証アプリを使えない場合</summary>
+    <p>設定したときに保管した<strong>予備コード</strong>（xxxx-xxxx の形）を、上の欄に入力してください。予備コードも使えない場合は <a href="/help#contact">お問い合わせ</a> ください。</p>
+  </details>
+  <p class="muted small"><a href="/login">最初からやり直す</a></p>
+</div>
+<%- include('partials/foot') %>

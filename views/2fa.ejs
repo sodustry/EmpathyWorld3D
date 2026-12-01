@@ -1,0 +1,70 @@
+<%- include('partials/head') %>
+<p><a href="/settings">← アカウント設定に戻る</a></p>
+<h1>2段階認証</h1>
+<p class="muted">ログインのとき、パスワードに加えて、スマートフォンの認証アプリに表示される6桁のコードを入力します。パスワードが漏れても、他人にログインされにくくなります。</p>
+<%- include('partials/errors') %>
+
+<% if (enabled) { %>
+  <section class="form-section">
+    <h2>✓ 2段階認証は有効です</h2>
+    <p class="small">有効にした日時: <%= formatDate(enabledAt) %> · 残りの予備コード: <strong><%= remaining %></strong> 個</p>
+    <% if (remaining <= 3) { %><p class="small"><strong>予備コードが少なくなっています。</strong>下から作り直してください。</p><% } %>
+  </section>
+
+  <section class="form-section">
+    <h2>予備コードを作り直す</h2>
+    <p class="small">新しい予備コードを10個作ります。これまでの予備コードは使えなくなります。</p>
+    <form class="form" action="/settings/2fa/recovery-codes" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field-row">
+        <div class="field"><label for="r-password">パスワード</label><input id="r-password" type="password" name="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="r-code">認証アプリのコード</label><input id="r-code" name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+      </div>
+      <button class="btn btn-ghost" type="submit">予備コードを作り直す</button>
+    </form>
+  </section>
+
+  <section class="form-section danger-zone">
+    <h2>2段階認証を解除する</h2>
+    <% if (required) { %><p class="small"><strong>運営者は2段階認証が必須です。</strong>解除すると運営メニューを使えなくなります（機種変更などで設定し直す場合は、解除してからもう一度設定してください）。</p><% } %>
+    <form class="form" action="/settings/2fa/disable" method="post" data-confirm="2段階認証を解除します。よろしいですか？">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field-row">
+        <div class="field"><label for="d-password">パスワード</label><input id="d-password" type="password" name="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="d-code">認証アプリのコード（または予備コード）</label><input id="d-code" name="code" autocomplete="one-time-code" required></div>
+      </div>
+      <button class="btn btn-danger" type="submit">解除する</button>
+    </form>
+  </section>
+<% } else { %>
+  <% if (required) { %>
+    <div class="flash flash-info" role="status">運営者のアカウントは、2段階認証を設定しないと運営メニューを使えません。</div>
+  <% } %>
+  <section class="form-section">
+    <h2>1. 認証アプリを用意する</h2>
+    <p class="small">スマートフォンに認証アプリを入れてください（例: Google Authenticator、Microsoft Authenticator、1Password など。どれも無料で使えます）。</p>
+  </section>
+  <section class="form-section">
+    <h2>2. QRコードを読み取る</h2>
+    <div class="qr-setup">
+      <div class="qr" aria-label="認証アプリ用のQRコード"><%- setup.qrSvg %></div>
+      <div>
+        <p class="small">認証アプリで「QRコードをスキャン」を選び、左のコードを読み取ります。</p>
+        <p class="small">読み取れない場合は、「キーを入力」を選んで次の文字を入力してください（種類は「時間ベース」）。</p>
+        <code class="secret-key"><%= setup.secret %></code>
+      </div>
+    </div>
+  </section>
+  <section class="form-section">
+    <h2>3. 表示されたコードを入力する</h2>
+    <form class="form" action="/settings/2fa/enable" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field-row">
+        <div class="field"><label for="code">認証アプリに表示された6桁のコード</label><input id="code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" autocomplete="one-time-code" required></div>
+        <div class="field"><label for="password">確認のためパスワード</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+      </div>
+      <button class="btn btn-primary" type="submit">2段階認証を有効にする</button>
+    </form>
+  </section>
+<% } %>
+<%- include('partials/foot') %>

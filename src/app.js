@@ -13,6 +13,7 @@ import { ThumbnailQueue } from './thumbnails.js';
 import { cleanupExpiredTokens } from './tokens.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
+import twoFactorRoutes from './routes/twofactor.js';
 import modelRoutes from './routes/models.js';
 import pageRoutes from './routes/pages.js';
 import userRoutes from './routes/users.js';
@@ -150,6 +151,7 @@ export function createApp(config) {
 
   app.use(pageRoutes());
   app.use(authRoutes());
+  app.use(twoFactorRoutes());
   app.use(modelRoutes());
   app.use(userRoutes());
   app.use('/admin', adminRoutes());

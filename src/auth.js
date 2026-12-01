@@ -44,7 +44,7 @@ function randomToken() {
   return crypto.randomBytes(32).toString('base64url');
 }
 
-function cookieOptions(config, maxAgeMs) {
+export function cookieOptions(config, maxAgeMs) {
   return {
     httpOnly: true,
     sameSite: 'lax',
@@ -99,7 +99,7 @@ export function sessionMiddleware(db, config) {
         if (row) deleteSession.run(hash);
         res.clearCookie(SESSION_COOKIE, cookieOptions(config));
       } else {
-        const { csrf_token: csrfToken, expires_at: _expires, password_hash: _ph, ...user } = row;
+        const { csrf_token: csrfToken, expires_at: _expires, password_hash: _ph, totp_secret: _ts, totp_pending_secret: _tp, ...user } = row;
         req.user = user;
         req.csrfToken = csrfToken;
       }
@@ -165,7 +165,14 @@ export function requireCanPost(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (req.user?.role === 'admin') return next();
+  if (req.user?.role === 'admin') {
+    // 運営者は 2段階認証の設定が必須（運営画面を乗っ取られにくくする）
+    if (req.app.locals.config.requireAdmin2fa && !req.user.totp_enabled_at) {
+      res.flash('error', '運営メニューを使うには、2段階認証の設定が必要です。認証アプリで設定してください。');
+      return res.redirect('/settings/2fa');
+    }
+    return next();
+  }
   if (!req.user) return requireLogin(req, res, next);
   return res.status(403).render('error', { title: 'アクセスできません', message: 'このページは運営者のみ利用できます。' });
 }

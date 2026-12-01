@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS users (
   status_reason TEXT NOT NULL DEFAULT '',
   email_verified_at TEXT,
   notify_reports INTEGER NOT NULL DEFAULT 1,
+  totp_secret   TEXT,
+  totp_pending_secret TEXT,
+  totp_enabled_at TEXT,
+  totp_last_step INTEGER NOT NULL DEFAULT 0,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -113,6 +117,25 @@ CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at);
 -- メール確認・パスワード再設定・メールアドレス変更用のワンタイムトークン（ハッシュのみ保存）
 ${EMAIL_TOKENS_TABLE}
 CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, purpose);
+
+-- 2段階認証の予備コード（ハッシュのみ保存）
+CREATE TABLE IF NOT EXISTS recovery_codes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash  TEXT NOT NULL,
+  used_at    TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_recovery_codes_user ON recovery_codes(user_id);
+
+-- パスワード確認後、2段階認証のコード入力を待っているログイン
+CREATE TABLE IF NOT EXISTS login_challenges (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  next_url   TEXT NOT NULL DEFAULT '/',
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -202,6 +225,13 @@ function migrateBeforeSchema(db) {
     // メール確認機能の導入前に登録済みのアカウントは確認済みとして扱う
     const since = columns.includes('created_at') ? 'created_at' : "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
     db.exec(`UPDATE users SET email_verified_at = ${since} WHERE email_verified_at IS NULL`);
+  }
+  if (!columns.includes('totp_secret')) {
+    // 2段階認証
+    db.exec('ALTER TABLE users ADD COLUMN totp_secret TEXT');
+    db.exec('ALTER TABLE users ADD COLUMN totp_pending_secret TEXT');
+    db.exec('ALTER TABLE users ADD COLUMN totp_enabled_at TEXT');
+    db.exec('ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0');
   }
   if (!columns.includes('notify_reports')) {
     // 運営者が通報通知メールを受け取るか（既定は受け取る）

@@ -66,6 +66,9 @@ export function loadConfig(overrides = {}) {
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
 
+    // 運営者は 2段階認証を設定しないと運営メニューを使えない（0 で無効。開発時の確認用）
+    requireAdmin2fa: env.ADMIN_REQUIRE_2FA !== '0',
+
     // サムネイルなしで投稿されたモデルに、サーバー側でサムネイルを自動作成する
     autoThumbnails: env.AUTO_THUMBNAILS !== '0',
     thumbnailTimeoutMs: int(env.THUMBNAIL_TIMEOUT_SEC, 60) * 1000,

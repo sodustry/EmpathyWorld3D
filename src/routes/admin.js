@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { AUDIT_LABELS, audit } from '../audit.js';
+import { twoFactorChangedMail } from '../mailer.js';
+import { sendQuietly } from './auth.js';
+import { disableTwoFactor } from './twofactor.js';
 import { backupStatus } from '../backup.js';
 import { destroyUserSessions, requireAdmin } from '../auth.js';
 import { getReportReason } from '../catalog.js';
@@ -185,7 +188,7 @@ export default function adminRoutes() {
     const q = String(req.query.q ?? '').trim();
     const users = db
       .prepare(
-        `SELECT u.id, u.email, u.display_name, u.role, u.status, u.status_reason, u.created_at,
+        `SELECT u.id, u.email, u.display_name, u.role, u.status, u.status_reason, u.created_at, u.totp_enabled_at,
            (SELECT COUNT(*) FROM models m WHERE m.user_id = u.id AND m.deleted_at IS NULL) AS model_count
          FROM users u ${q ? 'WHERE u.email LIKE ? OR u.display_name LIKE ? OR CAST(u.id AS TEXT) = ?' : ''}
          ORDER BY u.created_at DESC LIMIT 200`,
@@ -201,6 +204,17 @@ export default function adminRoutes() {
     const message = String(req.body.message ?? '').trim().slice(0, 5000);
     if (status) setUserStatus(req, userId, status, reason);
     if (message) sendMessage(req, userId, '運営からのご連絡', message);
+    if (req.body.reset_2fa === 'on') {
+      // 認証アプリも予備コードも使えなくなった人のための解除（本人確認をしてから行う）
+      const { db, config } = req.app.locals;
+      const target = db.prepare('SELECT id, email, display_name, totp_enabled_at FROM users WHERE id = ?').get(userId);
+      if (target?.totp_enabled_at && target.id !== req.user.id) {
+        disableTwoFactor(db, target.id);
+        destroyUserSessions(db, target.id);
+        audit(db, req, { action: 'admin.2fa_reset', targetType: 'user', targetId: target.id, detail: { reason } });
+        sendQuietly(req, twoFactorChangedMail(config, { to: target.email, name: target.display_name, enabled: false, byAdmin: true }));
+      }
+    }
     res.flash('success', 'ユーザーへの操作を反映しました。');
     res.redirect('/admin/users');
   });

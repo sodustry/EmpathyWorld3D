@@ -15,6 +15,7 @@ import {
 import { audit } from '../audit.js';
 import { passwordChangedMail, passwordResetMail, verificationMail } from '../mailer.js';
 import { consumeToken, findValidToken, issueToken } from '../tokens.js';
+import { startLoginChallenge } from './twofactor.js';
 
 /** 不正利用対策のレート制限（NFR-01）。テストでは DISABLE_RATE_LIMIT=1 で無効化できる。 */
 export function makeLimiter({ windowMs, limit, message }) {
@@ -142,6 +143,11 @@ export default function authRoutes() {
           values: { email },
           next: nextUrl,
         });
+      }
+      if (user.totp_enabled_at) {
+        // 2段階認証を設定している人は、認証アプリのコードを確かめてからログインさせる
+        startLoginChallenge(db, config, res, user.id, nextUrl);
+        return res.redirect('/login/2fa');
       }
       destroySession(db, config, req, res);
       createSession(db, config, res, user.id);

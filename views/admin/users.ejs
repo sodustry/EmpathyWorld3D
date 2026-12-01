@@ -7,7 +7,7 @@
 </form>
 <div class="table-wrap">
 <table class="table">
-  <thead><tr><th>#</th><th>ユーザー</th><th>モデル</th><th>状態</th><th>登録日</th><th>操作</th></tr></thead>
+  <thead><tr><th>#</th><th>ユーザー</th><th>モデル</th><th>状態</th><th>2段階認証</th><th>登録日</th><th>操作</th></tr></thead>
   <tbody>
   <% users.forEach((u) => { %>
     <tr>
@@ -15,6 +15,7 @@
       <td><a href="/users/<%= u.id %>"><%= u.display_name %></a><%= u.role === 'admin' ? '（運営）' : '' %><br><span class="small muted"><%= u.email %></span></td>
       <td><%= u.model_count %></td>
       <td class="small"><%= { active: '通常', restricted: '投稿制限中', suspended: '利用停止' }[u.status] %><% if (u.status_reason) { %><br><span class="muted"><%= u.status_reason %></span><% } %></td>
+      <td class="small"><%= u.totp_enabled_at ? '✓ 有効' : '—' %></td>
       <td class="small"><%= formatDate(u.created_at) %></td>
       <td>
         <% if (u.role !== 'admin') { %>
@@ -32,7 +33,21 @@
             <input id="reason-<%= u.id %>" name="reason" maxlength="500" value="<%= u.status_reason %>">
             <label class="small" for="msg-<%= u.id %>">ユーザーへの連絡（任意）</label>
             <textarea id="msg-<%= u.id %>" name="message" rows="3" maxlength="5000"></textarea>
+            <% if (u.totp_enabled_at) { %>
+              <label class="checkbox small"><input type="checkbox" name="reset_2fa"> <span>2段階認証を解除する（本人確認ができた場合のみ）</span></label>
+            <% } %>
             <button class="btn btn-primary btn-sm" type="submit">反映する</button>
+          </form>
+        </details>
+        <% } else if (u.totp_enabled_at && u.id !== currentUser.id) { %>
+        <details>
+          <summary class="btn btn-ghost btn-sm">2段階認証</summary>
+          <form class="form stack" action="/admin/users/<%= u.id %>" method="post" data-confirm="この運営者の2段階認証を解除します。本人確認は済んでいますか？">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="reset_2fa" value="on">
+            <label class="small" for="reason-<%= u.id %>">理由</label>
+            <input id="reason-<%= u.id %>" name="reason" maxlength="500" placeholder="例: 機種変更で認証アプリを使えなくなったため（本人確認済み）">
+            <button class="btn btn-danger btn-sm" type="submit">2段階認証を解除する</button>
           </form>
         </details>
         <% } %>

@@ -18,3 +18,15 @@ document.addEventListener('click', (e) => {
     if (!d.contains(e.target)) d.removeAttribute('open');
   }
 });
+// 予備コードなどをクリップボードにコピーする
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest?.('[data-copy]');
+  if (!btn) return;
+  const text = [...document.getElementById(btn.dataset.copy).querySelectorAll('code')].map((c) => c.textContent).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'コピーしました';
+  } catch {
+    btn.textContent = 'コピーできませんでした。手で書き写してください';
+  }
+});

@@ -244,3 +244,8 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 .backup-panel p { margin: 4px 0; }
 .backup-warn { border-color: #efc2c2; background: #fdf0f0; }
 .thumb-tools { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.qr-setup { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.qr svg { width: 220px; height: 220px; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.secret-key { display: inline-block; font-size: 1rem; letter-spacing: 0.08em; background: var(--bg); padding: 6px 10px; border-radius: 6px; }
+.recovery-codes { columns: 2; font-size: 1.05rem; padding-left: 24px; }
+.recovery-codes li { margin: 4px 0; }

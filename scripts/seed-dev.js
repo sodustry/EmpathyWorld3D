@@ -24,7 +24,7 @@ async function ensureUser(email, displayName, role) {
   const found = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
   if (found) return found.id;
   const r = db
-    .prepare('INSERT INTO users (email, password_hash, display_name, role, bio) VALUES (?, ?, ?, ?, ?)')
+    .prepare("INSERT INTO users (email, password_hash, display_name, role, bio, email_verified_at) VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))")
     .run(email, await hashPassword(DEV_PASSWORD), displayName, role, role === 'admin' ? '' : 'ローポリの小物を作っています。');
   return Number(r.lastInsertRowid);
 }

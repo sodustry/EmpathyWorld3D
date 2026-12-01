@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { audit } from '../audit.js';
 import { PASSWORD_MIN, destroySession, destroyUserSessions, hashPassword, requireLogin, verifyPassword } from '../auth.js';
 import { removeQuietly } from '../files.js';
+import { passwordChangedMail } from '../mailer.js';
+import { sendQuietly } from './auth.js';
 import { listUserModels, markDeleted, openReportCount, userStorageUsed } from '../models.js';
 
 function normalizeWebsite(value) {
@@ -100,6 +102,7 @@ export default function userRoutes() {
         req.user.id,
       );
       audit(db, req, { action: 'user.password_change', targetType: 'user', targetId: req.user.id });
+      await sendQuietly(req, passwordChangedMail(req.app.locals.config, { to: req.user.email, name: req.user.display_name }));
       res.flash('success', 'パスワードを変更しました。');
       res.redirect('/settings');
     } catch (err) {

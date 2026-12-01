@@ -9,6 +9,13 @@ services:
       NODE_ENV: production
       # データベースの暗号化キー。.env に DB_ENCRYPTION_KEY=... を書いておく（未設定なら起動しない）
       DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY を .env に設定してください}
+      # メール確認・パスワード再設定に使う（.env に書いておく）
+      BASE_URL: ${BASE_URL:?BASE_URL を .env に設定してください}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST を .env に設定してください}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-FreeWorld3D <no-reply@example.com>}
       CLAMD_HOST: clamav
       CLAMD_PORT: "3310"
       CONTACT_EMAIL: support@example.com

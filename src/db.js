@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'restricted', 'suspended')),
   status_reason TEXT NOT NULL DEFAULT '',
+  email_verified_at TEXT,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -94,6 +95,18 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at);
 
+-- メール確認・パスワード再設定用のワンタイムトークン（ハッシュのみ保存）
+CREATE TABLE IF NOT EXISTS email_tokens (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose     TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+  token_hash  TEXT NOT NULL UNIQUE,
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, purpose);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -155,8 +168,22 @@ export function openDatabase(dbPath, key) {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec('PRAGMA busy_timeout = 5000;');
+  migrateBeforeSchema(db);
   db.exec(SCHEMA);
   return db;
+}
+
+/** 既存のデータベースに、後から追加した列を足す。 */
+function migrateBeforeSchema(db) {
+  const hasUsers = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
+  if (!hasUsers) return;
+  const columns = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!columns.includes('email_verified_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
+    // メール確認機能の導入前に登録済みのアカウントは確認済みとして扱う
+    const since = columns.includes('created_at') ? 'created_at' : "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+    db.exec(`UPDATE users SET email_verified_at = ${since} WHERE email_verified_at IS NULL`);
+  }
 }
 
 /** BEGIN/COMMIT で fn を囲む。例外時はロールバックする。 */

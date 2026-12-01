@@ -8,6 +8,8 @@ import { cleanupExpiredSessions, csrfProtection, sessionMiddleware } from './aut
 import { CATEGORIES, FORMATS, LICENSES, REPORT_REASONS, getCategory, getFormat, getLicense } from './catalog.js';
 import { getSetting, openDatabase } from './db.js';
 import { formatBytes } from './files.js';
+import { createMailer } from './mailer.js';
+import { cleanupExpiredTokens } from './tokens.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
 import modelRoutes from './routes/models.js';
@@ -29,10 +31,12 @@ export function createApp(config) {
   }
   const db = openDatabase(config.dbPath, config.dbKey);
   cleanupExpiredSessions(db);
+  cleanupExpiredTokens(db);
 
   const app = express();
   app.locals.config = config;
   app.locals.db = db;
+  app.locals.mailer = createMailer(config);
   app.set('view engine', 'ejs');
   app.set('views', path.join(config.root, 'views'));
   app.disable('x-powered-by');

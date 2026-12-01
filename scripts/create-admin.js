@@ -17,7 +17,7 @@ const db = openDatabase(config.dbPath, config.dbKey);
 const existing = db.prepare('SELECT id, role FROM users WHERE email = ?').get(email);
 
 if (existing) {
-  db.prepare("UPDATE users SET role = 'admin', status = 'active', status_reason = '' WHERE id = ?").run(existing.id);
+  db.prepare("UPDATE users SET role = 'admin', status = 'active', status_reason = '', email_verified_at = COALESCE(email_verified_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ?").run(existing.id);
   console.log(`既存ユーザー #${existing.id} (${email}) を運営者にしました。`);
 } else {
   let password = process.env.ADMIN_PASSWORD;
@@ -31,7 +31,7 @@ if (existing) {
     process.exit(1);
   }
   const result = db
-    .prepare("INSERT INTO users (email, password_hash, display_name, role) VALUES (?, ?, ?, 'admin')")
+    .prepare("INSERT INTO users (email, password_hash, display_name, role, email_verified_at) VALUES (?, ?, ?, 'admin', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))")
     .run(email, await hashPassword(password), displayName);
   console.log(`運営者アカウント #${result.lastInsertRowid} (${email}) を作成しました。`);
 }

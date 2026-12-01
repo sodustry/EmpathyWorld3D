@@ -150,6 +150,9 @@ export function requireLogin(req, res, next) {
 /** 投稿・編集を行える状態か（運営による投稿制限を受けていないか）。 */
 export function requireCanPost(req, res, next) {
   if (!req.user) return requireLogin(req, res, next);
+  if (!req.user.email_verified_at) {
+    return res.status(403).render('verify-required', { title: 'メールアドレスの確認が必要です' });
+  }
   if (req.user.status === 'restricted') {
     return res.status(403).render('error', {
       title: '投稿機能が制限されています',

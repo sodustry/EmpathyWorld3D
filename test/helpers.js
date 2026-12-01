@@ -9,7 +9,16 @@ import { loadConfig } from '../src/config.js';
 export async function startServer(overrides = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-test-'));
   process.env.DISABLE_RATE_LIMIT = '1';
-  const config = loadConfig({ dataDir, env: 'test', rateLimit: false, dbKey: 'test-key-0123456789abcdef0123456789abcdef', ...overrides });
+  const mails = [];
+  const mailTransport = { send: async (message) => void mails.push(message) };
+  const config = loadConfig({
+    dataDir,
+    env: 'test',
+    rateLimit: false,
+    dbKey: 'test-key-0123456789abcdef0123456789abcdef',
+    mailTransport,
+    ...overrides,
+  });
   config.dbPath = path.join(dataDir, 'test.db');
   config.uploadDir = path.join(dataDir, 'uploads');
   config.tmpDir = path.join(dataDir, 'tmp');
@@ -23,7 +32,8 @@ export async function startServer(overrides = {}) {
     db: app.locals.db,
     config,
     base,
-    client: () => new Client(base),
+    mails,
+    client: () => new Client(base, mails),
     async close() {
       await new Promise((r) => server.close(r));
       app.locals.db.close();
@@ -34,9 +44,18 @@ export async function startServer(overrides = {}) {
 
 /** Cookie を保持する簡易 HTTP クライアント。 */
 export class Client {
-  constructor(base) {
+  constructor(base, mails = []) {
     this.base = base;
+    this.mails = mails;
     this.cookies = new Map();
+  }
+
+  /** 宛先に届いた最新メールから、指定パスのリンク（パス部分）を取り出す。 */
+  linkFromMail(to, pathPrefix) {
+    const mail = [...this.mails].reverse().find((m) => m.to === to && m.text.includes(pathPrefix));
+    if (!mail) return null;
+    const start = mail.text.indexOf(pathPrefix);
+    return mail.text.slice(start).split(/\s/)[0];
   }
 
   cookieHeader() {
@@ -100,9 +119,16 @@ export class Client {
     return this.request('POST', url, { body: form, headers: json ? { accept: 'application/json' } : {} });
   }
 
-  async signup(email, displayName = 'テスト', password = 'password123') {
+  /** 登録する。既定では確認メールのリンクも開いて、確認済みにする。 */
+  async signup(email, displayName = 'テスト', password = 'password123', { verify = true } = {}) {
     const res = await this.postForm('/signup', { email, display_name: displayName, password, agree: 'on' });
     if (res.status !== 302) throw new Error(`signup failed: ${res.status} ${await res.text()}`);
+    if (verify) {
+      const link = this.linkFromMail(email, '/verify-email?token=');
+      if (!link) throw new Error('verification mail not found');
+      const v = await this.get(link);
+      if (v.status !== 302) throw new Error(`verify failed: ${v.status}`);
+    }
     return res;
   }
 

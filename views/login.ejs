@@ -16,6 +16,6 @@
     <button class="btn btn-primary btn-block" type="submit">ログイン</button>
   </form>
   <p class="muted small">アカウントをお持ちでない方は <a href="/signup<%= next !== '/' ? '?next=' + encodeURIComponent(next) : '' %>">無料で登録</a></p>
-  <p class="muted small">パスワードを忘れた場合は <a href="/help#contact">お問い合わせ</a> ください。</p>
+  <p class="muted small"><a href="/forgot-password">パスワードを忘れた方</a></p>
 </div>
 <%- include('partials/foot') %>

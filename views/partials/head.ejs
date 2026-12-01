@@ -43,6 +43,16 @@
 <% if (maintenance) { %>
   <div class="notice notice-warn" role="status"><div class="container">現在メンテナンス中です。閲覧・ダウンロードは可能ですが、投稿・編集などは一時停止しています。</div></div>
 <% } %>
+<% if (currentUser && !currentUser.email_verified_at) { %>
+  <div class="notice notice-warn" role="status"><div class="container verify-banner">
+    <span><%= currentUser.email %> 宛ての確認メールのリンクを開いて、メールアドレスの確認を完了してください（確認するとモデルを投稿できます）。</span>
+    <form action="/verify-email/resend" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="back" value="<%= path %>">
+      <button class="btn btn-ghost btn-sm" type="submit">確認メールを再送</button>
+    </form>
+  </div></div>
+<% } %>
 <% if (siteNotice) { %>
   <div class="notice" role="status"><div class="container"><%= siteNotice %></div></div>
 <% } %>

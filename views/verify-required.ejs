@@ -1,0 +1,14 @@
+<%- include('partials/head') %>
+<div class="auth-box">
+  <h1>メールアドレスの確認が必要です</h1>
+  <p>モデルを投稿するには、メールアドレスの確認を済ませてください。</p>
+  <p><strong><%= currentUser.email %></strong> に届いた確認メールのリンクを開くと完了します。</p>
+  <p class="small muted">メールが見つからない場合は、迷惑メールフォルダを確認するか、下のボタンで再送してください。確認リンクの有効期限は24時間です。</p>
+  <form class="form" action="/verify-email/resend" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="back" value="/upload">
+    <button class="btn btn-primary btn-block" type="submit">確認メールを再送する</button>
+  </form>
+  <p class="small muted">メールアドレスを間違えて登録した場合は、<a href="/help#contact">お問い合わせ</a>ください。</p>
+</div>
+<%- include('partials/foot') %>

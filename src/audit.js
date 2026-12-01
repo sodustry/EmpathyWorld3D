@@ -15,6 +15,9 @@ export function audit(db, req, { action, targetType, targetId = null, detail = {
 export const AUDIT_LABELS = {
   'user.signup': 'アカウント作成',
   'user.login_failed': 'ログイン失敗',
+  'user.email_verified': 'メールアドレス確認',
+  'user.password_reset_requested': 'パスワード再設定の依頼',
+  'user.password_reset': 'パスワード再設定',
   'user.profile_update': 'プロフィール更新',
   'user.password_change': 'パスワード変更',
   'user.delete': 'アカウント削除',

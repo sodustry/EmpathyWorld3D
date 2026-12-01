@@ -7,7 +7,7 @@
 
 | 要件 | 内容 |
 |---|---|
-| FR-01 アカウント | 登録・ログイン・ログアウト、プロフィール編集、パスワード変更、退会（データ削除） |
+| FR-01 アカウント | 登録・メールアドレス確認・ログイン・ログアウト、パスワード再設定（メール）、プロフィール編集、パスワード変更、退会（データ削除） |
 | FR-02 モデル投稿 | GLB / glTF / VRM / OBJ / STL / PLY / FBX / ZIP の投稿、編集、公開・非公開、削除。権利確認と利用条件への同意が必須 |
 | FR-03 利用条件 | 商用利用・改変・再配布・作者表示の可否を一目で表示。作者表示の例も表示 |
 | FR-04 閲覧・検索 | キーワード・カテゴリ・タグ検索、新着/人気順、three.js による 3D プレビュー（非対応形式はその旨を表示） |
@@ -54,6 +54,14 @@ npm test           # 受け入れ基準の結合テスト
 - 暗号化前の古いデータベースは、起動時に自動で暗号化されます。
 - 暗号化の対象はデータベースです。アップロードされたモデルファイル（`data/uploads/`）は公開を前提としたデータのため暗号化していません。
 
+### メール送信（メール確認・パスワード再設定）
+
+- 登録するとメールアドレス確認のメールが届きます。確認が済むまで、ログインと閲覧はできますがモデルは投稿できません（リンクの有効期限は24時間）。
+- ログイン画面の「パスワードを忘れた方」から、再設定用のリンク（有効期限1時間・1回限り）をメールで受け取れます。再設定すると全端末でログアウトされ、変更通知メールが届きます。
+- **本番**: `SMTP_HOST` などの SMTP 設定と、メール内リンク用の `BASE_URL`（例: `https://freeworld3d.example`）が必須です。未設定だと起動しません。
+- **開発**: SMTP を設定しなければメールは送信されず、`data/mail-outbox/` に `.eml` で保存され、本文（リンク）がサーバーのコンソールに表示されます。
+- メール確認の機能を追加する前から登録済みのアカウントは、確認済みとして扱われます。
+
 ### 運営者アカウントの作成
 
 ```bash
@@ -75,6 +83,7 @@ npm run backup     # backups/<日時>/ に DB とモデルファイルを保存�
 
 ```bash
 echo "DB_ENCRYPTION_KEY=$(openssl rand -hex 32)" > .env   # 初回のみ。.env は Git 管理外
+# .env に BASE_URL・SMTP_HOST・SMTP_USER・SMTP_PASS・MAIL_FROM も書き足す
 docker compose up -d --build
 docker compose exec app node scripts/create-admin.js admin@your-domain.example
 ```
@@ -88,6 +97,11 @@ HTTPS は前段のリバースプロキシで終端してください（`NODE_EN
 | `PORT` | 3000 | 待ち受けポート |
 | `NODE_ENV` | development | `production` で Secure Cookie・HSTS を有効化 |
 | `DB_ENCRYPTION_KEY` | （開発時は `.dbkey` を自動作成） | データベースの暗号化キー。本番では必須（32文字以上） |
+| `BASE_URL` | `http://localhost:<PORT>` | メール内のリンクに使う公開 URL。本番では必須 |
+| `SMTP_HOST` / `SMTP_PORT` | （なし）/ 587 | メール送信サーバー。本番では必須 |
+| `SMTP_USER` / `SMTP_PASS` | （なし） | SMTP の認証情報 |
+| `SMTP_SECURE` | 0 | `1` で最初から TLS 接続（ポート 465 など） |
+| `MAIL_FROM` | `FreeWorld3D <no-reply@example.com>` | 送信元アドレス |
 | `DATA_DIR` | `./data` | DB とアップロードファイルの保存先 |
 | `BACKUP_DIR` | `./backups` | バックアップの保存先 |
 | `MAX_MODEL_MB` | 100 | 1ファイルの上限 |
@@ -107,7 +121,7 @@ HTTPS は前段のリバースプロキシで終端してください（`NODE_EN
 - 利用規約・権利侵害申し立ての手順 → `views/pages/terms.ejs`、`views/pages/help.ejs`（画面に「草案」と表示しています）
 - 対応形式・アーカイブの扱い → `src/catalog.js` の `FORMATS`、`src/files.js`
 - 容量上限 → 環境変数 `MAX_MODEL_MB` / `USER_QUOTA_MB`
-- 登録方式 → 現在はメールアドレス＋パスワード（メール確認なし）。メール確認や外部認証は未実装
+- 登録方式 → 現在はメールアドレス＋パスワード（メール確認あり）。外部認証（Google など）は未実装
 - 対象地域・言語・年齢制限 → 現在は日本語のみ・日時は日本時間表示
 - データ保存期間・バックアップ頻度・稼働目標 → `views/pages/privacy.ejs` と運用設定
 

@@ -48,9 +48,26 @@ export function loadConfig(overrides = {}) {
     rateLimit: env.DISABLE_RATE_LIMIT !== '1',
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
+
+    // メール内のリンクに使う公開 URL。リクエストの Host ヘッダーは信用しない。
+    baseUrl: (env.BASE_URL ?? `http://localhost:${int(env.PORT, 3000)}`).replace(/\/+$/, ''),
+    mailFrom: env.MAIL_FROM ?? `FreeWorld3D <no-reply@example.com>`,
+    smtp: {
+      host: env.SMTP_HOST ?? '',
+      port: int(env.SMTP_PORT, 587),
+      secure: env.SMTP_SECURE === '1',
+      user: env.SMTP_USER ?? '',
+      pass: env.SMTP_PASS ?? '',
+    },
   };
   const merged = { ...config, ...overrides };
   merged.dbKey = overrides.dbKey ?? resolveDbKey(merged);
+  if (merged.env === 'production') {
+    if (!process.env.BASE_URL) throw new Error('本番環境では BASE_URL（例: https://freeworld3d.example）の設定が必要です。');
+    if (!merged.smtp.host && !merged.mailTransport) {
+      throw new Error('本番環境では SMTP_HOST などメール送信の設定が必要です（メール確認・パスワード再設定に使います）。');
+    }
+  }
   return merged;
 }
 

@@ -109,6 +109,25 @@ export function reportNotificationMail(config, { to, report, reasonName, model, 
   };
 }
 
+/** 運営者向け: 定期バックアップの失敗。 */
+export function backupFailedMail(config, { to, message, at }) {
+  return {
+    to,
+    subject: `【${config.siteName}】【至急】バックアップに失敗しました`,
+    text: [
+      '運営者の皆さま',
+      '',
+      '定期バックアップに失敗しました。原因を確認し、必要なら手動でバックアップを取ってください。',
+      '',
+      `日時: ${at}`,
+      `内容: ${message}`,
+      '',
+      `運営画面: ${config.baseUrl}/admin`,
+      '手動で実行する: npm run backup（Docker の場合: docker compose exec backup node scripts/backup.js）',
+    ].join('\n'),
+  };
+}
+
 /** 古いアドレス宛ての通知では、新しいアドレスを一部伏せて表示する。 */
 export function maskEmail(email) {
   const [local, domain = ''] = String(email).split('@');

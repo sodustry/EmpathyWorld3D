@@ -1,11 +1,30 @@
-# 本番構成: Caddy（HTTPS 終端）+ アプリ + ClamAV（ウイルス検査）
+# 本番構成: Caddy（HTTPS 終端）+ アプリ + 定期バックアップ + ClamAV（ウイルス検査）
 #
 # 必要な準備:
 #   1. サーバーを用意し、公開ドメイン（例: freeworld3d.example）の DNS をサーバーの IP に向ける
 #   2. サーバーのポート 80 と 443 を開ける（証明書の取得に 80 番も使う）
-#   3. .env に DOMAIN・ACME_EMAIL・DB_ENCRYPTION_KEY・SMTP_* を書く（README 参照）
+#   3. .env に DOMAIN・ACME_EMAIL・DB_ENCRYPTION_KEY・SMTP_*・BACKUP_S3_* を書く（README 参照）
 #
 # 外部に公開するのは Caddy の 80/443 だけ。アプリ（3000番）は外から直接つながらない。
+
+# アプリと定期バックアップで共通の設定
+x-app-env: &app-env
+  NODE_ENV: production
+  TRUST_PROXY: "1" # Caddy 1段を経由する
+  BASE_URL: https://${DOMAIN:?DOMAIN（公開ドメイン）を .env に設定してください}
+  # データベースの暗号化キー（未設定なら起動しない）
+  DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY を .env に設定してください}
+  BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY:-}
+  # メール確認・パスワード再設定・通報やバックアップ失敗の通知に使う
+  SMTP_HOST: ${SMTP_HOST:?SMTP_HOST を .env に設定してください}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-0}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  MAIL_FROM: ${MAIL_FROM:-FreeWorld3D <no-reply@example.com>}
+  CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
+  ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
+
 services:
   caddy:
     image: caddy:2
@@ -29,22 +48,9 @@ services:
     expose:
       - "3000"
     environment:
-      NODE_ENV: production
-      TRUST_PROXY: "1" # Caddy 1段を経由する
-      BASE_URL: https://${DOMAIN}
-      # データベースの暗号化キー（未設定なら起動しない）
-      DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY を .env に設定してください}
-      # メール確認・パスワード再設定に使う
-      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST を .env に設定してください}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-0}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      MAIL_FROM: ${MAIL_FROM:-FreeWorld3D <no-reply@example.com>}
+      <<: *app-env
       CLAMD_HOST: clamav
       CLAMD_PORT: "3310"
-      CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
-      ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
       # MAX_MODEL_MB: "100"
       # USER_QUOTA_MB: "1024"
       # MAINTENANCE_MODE: "1"
@@ -53,6 +59,32 @@ services:
       - fw3d-backups:/app/backups
     depends_on:
       - clamav
+    restart: unless-stopped
+
+  # 毎日決まった時刻に、暗号化したバックアップを作って外部ストレージ（S3 互換）に送る
+  backup:
+    build: .
+    command: ["node", "scripts/backup-scheduler.js"]
+    environment:
+      <<: *app-env
+      BACKUP_TIME: ${BACKUP_TIME:-03:00}
+      BACKUP_TZ: ${BACKUP_TZ:-Asia/Tokyo}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_REMOTE_KEEP: ${BACKUP_REMOTE_KEEP:-30}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-auto}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-freeworld3d/}
+      BACKUP_S3_FORCE_PATH_STYLE: ${BACKUP_S3_FORCE_PATH_STYLE:-0}
+    volumes:
+      - fw3d-data:/app/data
+      - fw3d-backups:/app/backups
+    depends_on:
+      - app
+    healthcheck:
+      disable: true
     restart: unless-stopped
 
   clamav:

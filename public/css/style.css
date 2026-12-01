@@ -240,3 +240,6 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 
 .verify-banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .inline-form { margin-top: 8px; }
+.backup-panel { margin-bottom: 16px; }
+.backup-panel p { margin: 4px 0; }
+.backup-warn { border-color: #efc2c2; background: #fdf0f0; }

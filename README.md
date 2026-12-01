@@ -17,7 +17,7 @@
 | FR-06 通報・モデレーション | 通報（未ログイン可）と運営者へのメール通知、運営画面で公開停止・削除・投稿者への連絡・投稿制限・利用停止 |
 | NFR-01 セキュリティ | データベースファイル全体の暗号化、scrypt でのパスワード保存、CSRF 対策、CSP 等のセキュリティヘッダー、レート制限、ファイル形式・内容・ウイルス検査、監査ログ |
 | NFR-02 性能・容量 | アップロード進捗表示、1ファイル・ユーザーごとの容量上限 |
-| NFR-03 可用性 | バックアップスクリプト、メンテナンスモード、サイト全体のお知らせ表示 |
+| NFR-03 可用性 | 毎日の暗号化バックアップと外部ストレージ（S3 互換）への保存・失敗通知・復元スクリプト、メンテナンスモード、サイト全体のお知らせ表示 |
 | NFR-04 ユーザビリティ | PC / スマートフォン対応、原因と次の対応が分かるエラー表示 |
 | NFR-05 プライバシー | 利用規約・プライバシーポリシー・投稿ガイドライン・ヘルプ（権利侵害の申し立て手順）を掲載 |
 
@@ -92,12 +92,33 @@ npm run create-admin -- admin@your-domain.example 運営
 
 ### バックアップと復元
 
+**毎日の自動バックアップ**（Docker では `backup` サービスが担当）
+
+- 毎日 `BACKUP_TIME`（既定 03:00・日本時間）に、DB とアップロードファイルを 1 つのアーカイブ（`.fw3dbak`）にまとめ、**全体を AES-256-GCM で暗号化**して `backups/` に保存します。
+- `BACKUP_S3_BUCKET` などを設定すると、**外部ストレージ（S3 互換: AWS S3 / Cloudflare R2 / Backblaze B2 / Wasabi など）にも送ります**。サーバーごと壊れても復元できるよう、設定を強くおすすめします。
+- 古いものは自動で消します（サーバー内 `BACKUP_KEEP`＝7世代、外部 `BACKUP_REMOTE_KEEP`＝30世代）。
+- 失敗すると運営者（と `ADMIN_NOTIFY_EMAIL`）に「至急」メールで知らせます。運営画面にも最後に成功した日時と、失敗・36時間以上未実行の警告を表示します。
+- 暗号化キーは `BACKUP_ENCRYPTION_KEY`（未設定なら `DB_ENCRYPTION_KEY`）です。**キーを紛失するとバックアップから復元できません。**
+
+Docker を使わない場合は、`npm run backup:scheduler` を常駐させるか、cron / タスクスケジューラで `npm run backup` を毎日実行してください。
+
+**手動で今すぐ取る**
+
 ```bash
-npm run backup     # backups/<日時>/ に DB とモデルファイルを保存（BACKUP_KEEP 件まで保持、既定 14）
+npm run backup                                   # Docker: docker compose exec backup node scripts/backup.js
 ```
 
-バックアップのデータベースも同じキーで暗号化されています。復元はサーバーを停止し、`data/freeworld3d.db` と `data/uploads/` をバックアップの内容で置き換えてから、**バックアップ作成時と同じ `DB_ENCRYPTION_KEY`** で起動します。
-定期実行（cron / タスクスケジューラ）と別ストレージへの転送は運用環境で設定してください。
+**復元する**
+
+```bash
+npm run restore -- backups/freeworld3d-<日時>.fw3dbak ./restored
+```
+
+空のフォルダに展開し、DB が今のキーで開けるかも確かめます（稼働中のデータは書き換えません）。外部ストレージから戻す場合は、先にそのファイルをダウンロードしてから実行します。展開後の戻し方は次のとおりです。
+
+1. サーバーを止める（Docker: `docker compose stop app backup`）
+2. 展開した `freeworld3d.db` を `data/freeworld3d.db` に、`uploads/` を `data/uploads/` に置き換える（`data/freeworld3d.db-wal` と `-shm` があれば削除）
+3. バックアップ作成時と同じ `DB_ENCRYPTION_KEY` で起動する
 
 ### 本番公開（Docker + HTTPS）
 
@@ -148,6 +169,10 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `MAIL_FROM` | `FreeWorld3D <no-reply@example.com>` | 送信元アドレス |
 | `DATA_DIR` | `./data` | DB とアップロードファイルの保存先 |
 | `BACKUP_DIR` | `./backups` | バックアップの保存先 |
+| `BACKUP_TIME` / `BACKUP_TZ` | 03:00 / Asia/Tokyo | 毎日のバックアップ時刻とタイムゾーン |
+| `BACKUP_KEEP` / `BACKUP_REMOTE_KEEP` | 7 / 30 | サーバー内・外部ストレージに残す世代数 |
+| `BACKUP_ENCRYPTION_KEY` | （`DB_ENCRYPTION_KEY`） | バックアップの暗号化キー |
+| `BACKUP_S3_BUCKET` ほか | （なし） | 外部ストレージ（S3 互換）。`_REGION`・`_ENDPOINT`・`_ACCESS_KEY_ID`・`_SECRET_ACCESS_KEY`・`_PREFIX`・`_FORCE_PATH_STYLE`（`.env.example` 参照） |
 | `MAX_MODEL_MB` | 100 | 1ファイルの上限 |
 | `MAX_THUMBNAIL_MB` | 5 | サムネイル画像の上限 |
 | `USER_QUOTA_MB` | 1024 | ユーザーごとの保存容量 |
@@ -175,6 +200,6 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 src/            サーバー（app.js, auth.js, files.js=ファイル検査, models.js, routes/）
 views/          画面テンプレート（pages/=規約など, admin/=運営画面）
 public/         CSS・クライアント JS（viewer.js=3Dプレビュー）
-scripts/        create-admin / backup / seed-dev
+scripts/        create-admin / backup / backup-scheduler / restore / seed-dev
 test/           受け入れ基準の結合テスト
 ```

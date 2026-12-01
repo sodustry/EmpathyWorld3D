@@ -9,6 +9,19 @@
   <div class="stat"><span class="stat-num"><%= stats.users %></span><span class="stat-label">ユーザー</span></div>
 </div>
 
+<div class="panel backup-panel<%= backup.failed || backup.stale ? ' backup-warn' : '' %>">
+  <h2>バックアップ</h2>
+  <% if (backup.failed) { %>
+    <p><strong>前回のバックアップは失敗しました</strong>（<%= formatDate(backup.lastError.at) %>）: <%= backup.lastError.message %></p>
+  <% } %>
+  <% if (backup.lastSuccess) { %>
+    <p class="small">最後に成功: <strong><%= formatDate(backup.lastSuccess.at) %></strong> · <%= formatBytes(backup.lastSuccess.size) %> · 外部保存: <%= backup.lastSuccess.remote || '未設定（サーバー内のみ）' %></p>
+  <% } else { %>
+    <p class="small">まだ一度も成功していません。</p>
+  <% } %>
+  <% if (backup.stale && !backup.failed) { %><p class="small"><strong>36時間以上バックアップが取れていません。</strong>定期バックアップが動いているか確認してください。</p><% } %>
+</div>
+
 <p class="small muted">運営方針: 投稿は事前審査なしで公開され、通報があったものを運営が確認します。通報だけで自動的に非公開にはなりません。明らかな権利侵害・違法・危険なもの以外は、まず投稿者への連絡を優先してください。</p>
 
 <div class="result-head">

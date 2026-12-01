@@ -27,6 +27,21 @@ export function loadConfig(overrides = {}) {
     uploadDir: path.join(dataDir, 'uploads'),
     tmpDir: path.join(dataDir, 'tmp'),
     backupDir: overrides.backupDir ?? env.BACKUP_DIR ?? path.join(ROOT, 'backups'),
+    // 定期バックアップ（NFR-03）
+    backupTime: env.BACKUP_TIME ?? '03:00', // 毎日この時刻に実行
+    backupTimeZone: env.BACKUP_TZ ?? 'Asia/Tokyo',
+    backupKeep: int(env.BACKUP_KEEP, 7), // サーバー内に残す世代数
+    backupRemoteKeep: int(env.BACKUP_REMOTE_KEEP, 30), // 外部ストレージに残す世代数
+    // 外部ストレージ（S3 互換）。BACKUP_S3_BUCKET を設定すると有効になる
+    backupS3: {
+      bucket: env.BACKUP_S3_BUCKET ?? '',
+      region: env.BACKUP_S3_REGION ?? 'auto',
+      endpoint: env.BACKUP_S3_ENDPOINT ?? '',
+      accessKeyId: env.BACKUP_S3_ACCESS_KEY_ID ?? '',
+      secretAccessKey: env.BACKUP_S3_SECRET_ACCESS_KEY ?? '',
+      prefix: (env.BACKUP_S3_PREFIX ?? 'freeworld3d/').replace(/^\/+/, ''),
+      forcePathStyle: env.BACKUP_S3_FORCE_PATH_STYLE === '1',
+    },
 
     // 容量上限（NFR-02）。運用開始前に見直す。
     maxModelBytes: int(env.MAX_MODEL_MB, 100) * 1024 * 1024,
@@ -69,6 +84,8 @@ export function loadConfig(overrides = {}) {
   };
   const merged = { ...config, ...overrides };
   merged.dbKey = overrides.dbKey ?? resolveDbKey(merged);
+  // バックアップの暗号化キー。未設定なら DB の暗号化キーを使う（どちらも紛失すると復元できない）
+  merged.backupKey = overrides.backupKey ?? (process.env.BACKUP_ENCRYPTION_KEY || merged.dbKey);
   if (merged.env === 'production') {
     if (!process.env.BASE_URL) throw new Error('本番環境では BASE_URL（例: https://freeworld3d.example）の設定が必要です。');
     if (!merged.baseUrl.startsWith('https://')) {

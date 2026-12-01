@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { AUDIT_LABELS, audit } from '../audit.js';
+import { backupStatus } from '../backup.js';
 import { destroyUserSessions, requireAdmin } from '../auth.js';
 import { getReportReason } from '../catalog.js';
 import { setSetting } from '../db.js';
@@ -36,7 +37,12 @@ export default function adminRoutes() {
       hidden: db.prepare("SELECT COUNT(*) AS n FROM models WHERE moderation = 'hidden' AND deleted_at IS NULL").get().n,
       openReports: db.prepare("SELECT COUNT(*) AS n FROM reports WHERE status = 'open'").get().n,
     };
-    res.render('admin/index', { title: '運営: 通報一覧', reports, status, stats, getReportReason });
+    const backup = backupStatus(db);
+    const lastOk = backup.lastSuccess?.at ?? '';
+    backup.failed = Boolean(backup.lastError && backup.lastError.at > lastOk);
+    // 1日1回の想定なので、36時間以上成功していなければ注意を出す
+    backup.stale = !lastOk || Date.now() - Date.parse(lastOk) > 36 * 3600_000;
+    res.render('admin/index', { title: '運営: 通報一覧', reports, status, stats, getReportReason, backup });
   });
 
   router.get('/reports/:id', (req, res) => {

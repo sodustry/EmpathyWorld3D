@@ -116,16 +116,16 @@ export function createApp(config) {
     res.locals.contactEmail = config.contactEmail;
     res.locals.title = '';
     res.locals.flash = null;
-    if (req.cookies?.fw3d_flash) {
+    if (req.cookies?.ew3d_flash) {
       try {
-        res.locals.flash = JSON.parse(req.cookies.fw3d_flash);
+        res.locals.flash = JSON.parse(req.cookies.ew3d_flash);
       } catch {
         // 壊れた Cookie は無視
       }
-      res.clearCookie('fw3d_flash', { path: '/' });
+      res.clearCookie('ew3d_flash', { path: '/' });
     }
     res.flash = (type, message) =>
-      res.cookie('fw3d_flash', JSON.stringify({ type, message }), {
+      res.cookie('ew3d_flash', JSON.stringify({ type, message }), {
         httpOnly: true,
         sameSite: 'lax',
         secure: config.secureCookies,

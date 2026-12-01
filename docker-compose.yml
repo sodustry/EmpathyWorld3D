@@ -1,7 +1,7 @@
 # 本番構成: Caddy（HTTPS 終端）+ アプリ + 定期バックアップ + ClamAV（ウイルス検査）
 #
 # 必要な準備:
-#   1. サーバーを用意し、公開ドメイン（例: freeworld3d.example）の DNS をサーバーの IP に向ける
+#   1. サーバーを用意し、公開ドメイン（例: empathyworld3d.example）の DNS をサーバーの IP に向ける
 #   2. サーバーのポート 80 と 443 を開ける（証明書の取得に 80 番も使う）
 #   3. .env に DOMAIN・ACME_EMAIL・DB_ENCRYPTION_KEY・SMTP_*・BACKUP_S3_* を書く（README 参照）
 #
@@ -21,7 +21,7 @@ x-app-env: &app-env
   SMTP_SECURE: ${SMTP_SECURE:-0}
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASS: ${SMTP_PASS:-}
-  MAIL_FROM: ${MAIL_FROM:-FreeWorld3D <no-reply@example.com>}
+  MAIL_FROM: ${MAIL_FROM:-EmpathyWorld3D <no-reply@example.com>}
   CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
   ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
 
@@ -55,8 +55,8 @@ services:
       # USER_QUOTA_MB: "1024"
       # MAINTENANCE_MODE: "1"
     volumes:
-      - fw3d-data:/app/data
-      - fw3d-backups:/app/backups
+      - ew3d-data:/app/data
+      - ew3d-backups:/app/backups
     depends_on:
       - clamav
     restart: unless-stopped
@@ -76,11 +76,11 @@ services:
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
       BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
-      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-freeworld3d/}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-empathyworld3d/}
       BACKUP_S3_FORCE_PATH_STYLE: ${BACKUP_S3_FORCE_PATH_STYLE:-0}
     volumes:
-      - fw3d-data:/app/data
-      - fw3d-backups:/app/backups
+      - ew3d-data:/app/data
+      - ew3d-backups:/app/backups
     depends_on:
       - app
     healthcheck:
@@ -94,5 +94,5 @@ services:
 volumes:
   caddy-data:
   caddy-config:
-  fw3d-data:
-  fw3d-backups:
+  ew3d-data:
+  ew3d-backups:

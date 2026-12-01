@@ -40,7 +40,7 @@ function boxObj() {
 
 function stlFromTriangles(tris) {
   const buf = Buffer.alloc(84 + tris.length * 50);
-  buf.write('FreeWorld3D sample', 0, 'latin1');
+  buf.write('EmpathyWorld3D sample', 0, 'latin1');
   buf.writeUInt32LE(tris.length, 80);
   tris.forEach((t, i) => {
     const o = 84 + i * 50 + 12;

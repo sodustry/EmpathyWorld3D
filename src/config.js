@@ -21,9 +21,9 @@ export function loadConfig(overrides = {}) {
     root: ROOT,
     env: env.NODE_ENV ?? 'development',
     port: int(env.PORT, 3000),
-    siteName: env.SITE_NAME ?? 'FreeWorld3D',
+    siteName: env.SITE_NAME ?? 'EmpathyWorld3D',
     dataDir,
-    dbPath: path.join(dataDir, 'freeworld3d.db'),
+    dbPath: path.join(dataDir, 'empathyworld3d.db'),
     uploadDir: path.join(dataDir, 'uploads'),
     tmpDir: path.join(dataDir, 'tmp'),
     backupDir: overrides.backupDir ?? env.BACKUP_DIR ?? path.join(ROOT, 'backups'),
@@ -39,7 +39,7 @@ export function loadConfig(overrides = {}) {
       endpoint: env.BACKUP_S3_ENDPOINT ?? '',
       accessKeyId: env.BACKUP_S3_ACCESS_KEY_ID ?? '',
       secretAccessKey: env.BACKUP_S3_SECRET_ACCESS_KEY ?? '',
-      prefix: (env.BACKUP_S3_PREFIX ?? 'freeworld3d/').replace(/^\/+/, ''),
+      prefix: (env.BACKUP_S3_PREFIX ?? 'empathyworld3d/').replace(/^\/+/, ''),
       forcePathStyle: env.BACKUP_S3_FORCE_PATH_STYLE === '1',
     },
 
@@ -72,7 +72,7 @@ export function loadConfig(overrides = {}) {
 
     // メール内のリンクに使う公開 URL。リクエストの Host ヘッダーは信用しない。
     baseUrl: (env.BASE_URL ?? `http://localhost:${int(env.PORT, 3000)}`).replace(/\/+$/, ''),
-    mailFrom: env.MAIL_FROM ?? `FreeWorld3D <no-reply@example.com>`,
+    mailFrom: env.MAIL_FROM ?? `EmpathyWorld3D <no-reply@example.com>`,
     // 通報の通知を運営者アカウント以外にも送る宛先（共有の受付アドレスなど。カンマ区切り）
     adminNotifyEmails: (env.ADMIN_NOTIFY_EMAIL ?? '')
       .split(',')
@@ -91,7 +91,7 @@ export function loadConfig(overrides = {}) {
   // バックアップの暗号化キー。未設定なら DB の暗号化キーを使う（どちらも紛失すると復元できない）
   merged.backupKey = overrides.backupKey ?? (process.env.BACKUP_ENCRYPTION_KEY || merged.dbKey);
   if (merged.env === 'production') {
-    if (!process.env.BASE_URL) throw new Error('本番環境では BASE_URL（例: https://freeworld3d.example）の設定が必要です。');
+    if (!process.env.BASE_URL) throw new Error('本番環境では BASE_URL（例: https://empathyworld3d.example）の設定が必要です。');
     if (!merged.baseUrl.startsWith('https://')) {
       throw new Error('本番環境の BASE_URL は https:// で始まる必要があります。');
     }

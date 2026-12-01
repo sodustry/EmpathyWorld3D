@@ -1,6 +1,6 @@
 // バックアップを今すぐ 1 回作成する（NFR-03）。
 //   npm run backup
-// backups/ に暗号化したアーカイブ（.fw3dbak）を作り、外部ストレージが設定されていれば送る。
+// backups/ に暗号化したアーカイブ（.ew3dbak）を作り、外部ストレージが設定されていれば送る。
 // 毎日の自動実行は scripts/backup-scheduler.js（Docker では backup サービス）が行う。
 // 復元は npm run restore -- <ファイル> <展開先フォルダ>
 import { loadConfig } from '../src/config.js';

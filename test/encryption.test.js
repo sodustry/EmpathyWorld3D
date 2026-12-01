@@ -12,7 +12,7 @@ let ctx;
 let tmp;
 before(async () => {
   ctx = await startServer();
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-enc-'));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-enc-'));
 });
 after(async () => {
   await ctx.close();

@@ -73,9 +73,9 @@ export const LICENSES = [
     summary: '作者名を表示し、改変しなければ、商用を含めて利用・再配布できます。',
   },
   {
-    id: 'FW3D-FREE-USE',
-    name: 'FreeWorld3D 無料利用ライセンス（再配布不可）',
-    url: '/licenses#FW3D-FREE-USE',
+    id: 'EW3D-FREE-USE',
+    name: 'EmpathyWorld3D 無料利用ライセンス（再配布不可）',
+    url: '/licenses#EW3D-FREE-USE',
     commercial: true,
     modify: true,
     redistribute: false,

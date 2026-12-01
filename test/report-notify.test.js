@@ -6,7 +6,7 @@ import { modelIdFrom, startServer } from './helpers.js';
 let ctx;
 let owner;
 before(async () => {
-  ctx = await startServer({ baseUrl: 'https://freeworld3d.test', adminNotifyEmails: ['abuse@freeworld3d.test'] });
+  ctx = await startServer({ baseUrl: 'https://empathyworld3d.test', adminNotifyEmails: ['abuse@empathyworld3d.test'] });
   owner = ctx.client();
   await owner.signup('owner@example.com', '投稿者');
   for (const [email, name] of [
@@ -46,11 +46,11 @@ test('通報が届くと、各運営者と共有の通知先にメールが1通�
   const reportId = await report(id, { reason: 'inappropriate', details: '過度な表現があります', contact: 'reporter@example.org' });
 
   const mails = await waitForMails(3);
-  assert.deepEqual(mails.map((m) => m.to).sort(), ['abuse@freeworld3d.test', 'admin-a@example.com', 'admin-b@example.com']);
+  assert.deepEqual(mails.map((m) => m.to).sort(), ['abuse@empathyworld3d.test', 'admin-a@example.com', 'admin-b@example.com']);
   const mail = mails[0];
   assert.match(mail.subject, /新しい通報: 通知テストのモデル/);
   assert.doesNotMatch(mail.subject, /至急/);
-  assert.match(mail.text, new RegExp(`https://freeworld3d\\.test/admin/reports/${reportId}`));
+  assert.match(mail.text, new RegExp(`https://empathyworld3d\\.test/admin/reports/${reportId}`));
   assert.match(mail.text, /不適切な内容/);
   assert.match(mail.text, /過度な表現があります/);
   assert.match(mail.text, /未ログインの利用者/);
@@ -109,7 +109,7 @@ test('通知を止めた運営者には届かず、設定は運営者だけが�
   await report(id, { reason: 'spam' }, owner);
   const mails = await waitForMails(2);
   await new Promise((r) => setTimeout(r, 100));
-  assert.deepEqual(reportMails().map((m) => m.to).sort(), ['abuse@freeworld3d.test', 'admin-b@example.com']);
+  assert.deepEqual(reportMails().map((m) => m.to).sort(), ['abuse@empathyworld3d.test', 'admin-b@example.com']);
   assert.match(mails[0].text, /通報者: 投稿者/); // ログイン中の通報者は表示名を載せる
 
   // 一般ユーザーは設定できない・欄も表示されない

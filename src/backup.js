@@ -5,7 +5,7 @@
  * さらにアーカイブ全体を AES-256-GCM で暗号化して backups/ に保存する。
  * 外部ストレージ（S3 互換）が設定されていれば、そこにも送る。
  *
- * ファイル形式（.fw3dbak）: "FW3DBK1" | salt(16) | iv(12) | 暗号文(tar.gz) | 認証タグ(16)
+ * ファイル形式（.ew3dbak）: "FW3DBK1" | salt(16) | iv(12) | 暗号文(tar.gz) | 認証タグ(16)
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -16,12 +16,16 @@ import * as tar from 'tar';
 import { getSetting, openDatabase, setSetting } from './db.js';
 import { backupFailedMail } from './mailer.js';
 
+// 形式の識別子と鍵導出の文字列は旧名（FreeWorld3D）時代のまま。変えると過去のバックアップを復元できなくなる
 const MAGIC = Buffer.from('FW3DBK1');
 const SALT_LEN = 16;
 const IV_LEN = 12;
 const TAG_LEN = 16;
 const HEADER_LEN = MAGIC.length + SALT_LEN + IV_LEN;
-export const BACKUP_EXT = '.fw3dbak';
+export const BACKUP_EXT = '.ew3dbak';
+// 旧名時代のバックアップ（freeworld3d-*.fw3dbak）も世代管理の対象にする（並びはファイル名の日時で比べる）
+const byTimestamp = (a, b) => a.replace(/^[a-z0-9]+-/, '').localeCompare(b.replace(/^[a-z0-9]+-/, ''));
+const isBackupName = (name) => /^(empathyworld3d|freeworld3d)-.*\.(ew3dbak|fw3dbak)$/.test(name);
 
 function deriveKey(secret, salt) {
   return Buffer.from(crypto.hkdfSync('sha256', Buffer.from(String(secret)), salt, 'freeworld3d-backup-v1', 32));
@@ -64,13 +68,13 @@ function timestamp(date = new Date()) {
 export async function createBackup(config, { db = null, now = new Date() } = {}) {
   fs.mkdirSync(config.backupDir, { recursive: true });
   const work = fs.mkdtempSync(path.join(config.backupDir, '.work-'));
-  const archive = path.join(config.backupDir, `freeworld3d-${timestamp(now)}${BACKUP_EXT}`);
+  const archive = path.join(config.backupDir, `empathyworld3d-${timestamp(now)}${BACKUP_EXT}`);
   const partial = `${archive}.partial`;
   try {
     // DB は VACUUM INTO で整合性のとれたコピーを作る（DB 自体の暗号化はそのまま引き継がれる）
     const conn = db ?? openDatabase(config.dbPath, config.dbKey);
     try {
-      conn.prepare('VACUUM INTO ?').run(path.join(work, 'freeworld3d.db'));
+      conn.prepare('VACUUM INTO ?').run(path.join(work, 'empathyworld3d.db'));
     } finally {
       if (!db) conn.close();
     }
@@ -78,7 +82,7 @@ export async function createBackup(config, { db = null, now = new Date() } = {})
     fs.cpSync(config.uploadDir, path.join(work, 'uploads'), { recursive: true });
 
     await pipeline(
-      tar.create({ gzip: true, cwd: work, portable: true }, ['freeworld3d.db', 'uploads']),
+      tar.create({ gzip: true, cwd: work, portable: true }, ['empathyworld3d.db', 'uploads']),
       encryptStream(config.backupKey),
       fs.createWriteStream(partial),
     );
@@ -108,7 +112,7 @@ export async function restoreBackup(file, secret, outDir) {
   } finally {
     fs.closeSync(fd);
   }
-  if (!header.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('FreeWorld3D のバックアップファイルではありません。');
+  if (!header.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('EmpathyWorld3D のバックアップファイルではありません。');
   const salt = header.subarray(MAGIC.length, MAGIC.length + SALT_LEN);
   const iv = header.subarray(MAGIC.length + SALT_LEN);
   const decipher = crypto.createDecipheriv('aes-256-gcm', deriveKey(secret, salt), iv);
@@ -127,7 +131,11 @@ export async function restoreBackup(file, secret, outDir) {
   } finally {
     fs.rmSync(tmp, { force: true });
   }
-  return { dbFile: path.join(outDir, 'freeworld3d.db'), uploadDir: path.join(outDir, 'uploads') };
+  // 旧名時代のバックアップは中の DB ファイル名が freeworld3d.db なので、新しい名前にそろえる
+  const legacyDb = path.join(outDir, 'freeworld3d.db');
+  const dbFile = path.join(outDir, 'empathyworld3d.db');
+  if (!fs.existsSync(dbFile) && fs.existsSync(legacyDb)) fs.renameSync(legacyDb, dbFile);
+  return { dbFile, uploadDir: path.join(outDir, 'uploads') };
 }
 
 /** 新しい順に keep 個を残して、古いローカルのバックアップを消す。 */
@@ -135,8 +143,8 @@ export function rotateLocal(dir, keep) {
   if (!fs.existsSync(dir)) return [];
   const files = fs
     .readdirSync(dir)
-    .filter((f) => f.startsWith('freeworld3d-') && f.endsWith(BACKUP_EXT))
-    .sort();
+    .filter(isBackupName)
+    .sort(byTimestamp);
   const removed = files.slice(0, Math.max(0, files.length - keep));
   for (const f of removed) fs.rmSync(path.join(dir, f), { force: true });
   return removed;
@@ -145,8 +153,8 @@ export function rotateLocal(dir, keep) {
 /** 外部ストレージで、新しい順に keep 個を残して古いものを消す。 */
 export async function rotateRemote(storage, keep) {
   const items = (await storage.list())
-    .filter((i) => path.posix.basename(i.key).startsWith('freeworld3d-') && i.key.endsWith(BACKUP_EXT))
-    .sort((a, b) => a.key.localeCompare(b.key));
+    .filter((i) => isBackupName(path.posix.basename(i.key)))
+    .sort((a, b) => byTimestamp(path.posix.basename(a.key), path.posix.basename(b.key)));
   const removed = items.slice(0, Math.max(0, items.length - keep)).map((i) => i.key);
   if (removed.length) await storage.remove(removed);
   return removed;

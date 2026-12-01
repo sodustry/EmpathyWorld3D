@@ -126,6 +126,17 @@ function quoteKey(key) {
   return `'${String(key).replaceAll("'", "''")}'`;
 }
 
+/** 旧名（FreeWorld3D）時代の DB ファイル（freeworld3d.db）があれば、新しい名前に移す。 */
+function renameLegacyDatabase(dbPath) {
+  if (path.basename(dbPath) !== 'empathyworld3d.db' || fs.existsSync(dbPath)) return;
+  const legacy = path.join(path.dirname(dbPath), 'freeworld3d.db');
+  if (!fs.existsSync(legacy)) return;
+  for (const suffix of ['', '-wal', '-shm']) {
+    if (fs.existsSync(legacy + suffix)) fs.renameSync(legacy + suffix, dbPath + suffix);
+  }
+  console.log(`旧名のデータベースを ${path.basename(dbPath)} に移しました。`);
+}
+
 /** 暗号化されていない（従来の）SQLite ファイルか。 */
 export function isPlaintextDatabase(dbPath) {
   if (!fs.existsSync(dbPath) || fs.statSync(dbPath).size < PLAINTEXT_HEADER.length) return false;
@@ -157,6 +168,7 @@ function encryptExistingDatabase(dbPath, key) {
 export function openDatabase(dbPath, key) {
   if (!key) throw new Error('データベースの暗号化キーが指定されていません。');
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  if (dbPath !== ':memory:') renameLegacyDatabase(dbPath);
   if (dbPath !== ':memory:' && isPlaintextDatabase(dbPath)) {
     encryptExistingDatabase(dbPath, key);
     console.log(`暗号化されていなかったデータベースを暗号化しました: ${dbPath}`);
@@ -200,6 +212,10 @@ function migrateBeforeSchema(db) {
     // サムネイルの自動作成: 自動で作ったものか / 作れなかった日時
     db.exec('ALTER TABLE models ADD COLUMN thumbnail_auto INTEGER NOT NULL DEFAULT 0');
     db.exec('ALTER TABLE models ADD COLUMN thumbnail_failed_at TEXT');
+  }
+  if (modelColumns.length) {
+    // 旧名時代の独自ライセンスの ID を新しい ID に置き換える
+    db.prepare("UPDATE models SET license = 'EW3D-FREE-USE' WHERE license = 'FW3D-FREE-USE'").run();
   }
   migrateEmailTokens(db);
 }

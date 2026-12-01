@@ -12,8 +12,8 @@ let ctx;
 let tmp;
 const glb = makeGlb();
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-bk-'));
-  ctx = await startServer({ backupDir: path.join(tmp, 'backups'), backupKeep: 3, backupRemoteKeep: 2, adminNotifyEmails: ['ops@freeworld3d.test'] });
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-bk-'));
+  ctx = await startServer({ backupDir: path.join(tmp, 'backups'), backupKeep: 3, backupRemoteKeep: 2, adminNotifyEmails: ['ops@empathyworld3d.test'] });
   const c = ctx.client();
   await c.signup('backup-user@example.com', 'バックアップ確認');
   modelIdFrom(await c.upload({ title: 'バックアップ対象' }, { name: 'b.glb', data: glb }));
@@ -74,13 +74,13 @@ describe('アーカイブの作成と復元', () => {
     await assert.rejects(restoreBackup(archive, 'wrong-key-wrong-key-wrong-key-xx', path.join(tmp, 'r1')), /復号できませんでした/);
     assert.deepEqual(fs.readdirSync(path.join(tmp, 'r1')), []);
 
-    const tampered = path.join(tmp, 'tampered.fw3dbak');
+    const tampered = path.join(tmp, 'tampered.ew3dbak');
     const buf = fs.readFileSync(archive);
     buf[Math.floor(buf.length / 2)] ^= 0xff;
     fs.writeFileSync(tampered, buf);
     await assert.rejects(restoreBackup(tampered, ctx.config.backupKey, path.join(tmp, 'r2')), /復号できませんでした/);
 
-    const other = path.join(tmp, 'other.fw3dbak');
+    const other = path.join(tmp, 'other.ew3dbak');
     fs.writeFileSync(other, Buffer.alloc(100, 1));
     await assert.rejects(restoreBackup(other, ctx.config.backupKey, path.join(tmp, 'r3')), /バックアップファイルではありません/);
   });
@@ -97,7 +97,7 @@ describe('世代管理', () => {
   test('サーバー内は新しい順に指定数だけ残す', () => {
     const dir = path.join(tmp, 'rot');
     fs.mkdirSync(dir);
-    const names = ['01', '02', '03', '04', '05'].map((d) => `freeworld3d-2026-12-${d}T03-00-00-000Z${BACKUP_EXT}`);
+    const names = ['01', '02', '03', '04', '05'].map((d) => `empathyworld3d-2026-12-${d}T03-00-00-000Z${BACKUP_EXT}`);
     for (const n of names) fs.writeFileSync(path.join(dir, n), 'x');
     fs.writeFileSync(path.join(dir, 'unrelated.txt'), 'x');
     assert.deepEqual(rotateLocal(dir, 2), names.slice(0, 3));
@@ -106,9 +106,9 @@ describe('世代管理', () => {
 
   test('外部ストレージも新しい順に指定数だけ残す', async () => {
     const s = memoryStorage();
-    for (const d of ['01', '02', '03']) s.objects.set(`fw/freeworld3d-2026-12-${d}T03-00-00-000Z${BACKUP_EXT}`, Buffer.from('x'));
+    for (const d of ['01', '02', '03']) s.objects.set(`fw/empathyworld3d-2026-12-${d}T03-00-00-000Z${BACKUP_EXT}`, Buffer.from('x'));
     s.objects.set('fw/other-file.txt', Buffer.from('x'));
-    assert.deepEqual(await rotateRemote(s, 1), [`fw/freeworld3d-2026-12-01T03-00-00-000Z${BACKUP_EXT}`, `fw/freeworld3d-2026-12-02T03-00-00-000Z${BACKUP_EXT}`]);
+    assert.deepEqual(await rotateRemote(s, 1), [`fw/empathyworld3d-2026-12-01T03-00-00-000Z${BACKUP_EXT}`, `fw/empathyworld3d-2026-12-02T03-00-00-000Z${BACKUP_EXT}`]);
     assert.equal(s.objects.size, 2);
   });
 });
@@ -119,7 +119,7 @@ describe('定期実行（runBackup）', () => {
     const result = await runBackup({ config: ctx.config, db: ctx.db, mailer: ctx.app.locals.mailer, storage, log: quiet });
     assert.equal(result.ok, true);
     assert.equal(storage.objects.size, 1);
-    assert.match(result.remote, /^memory:\/\/bucket\/freeworld3d-.*\.fw3dbak$/);
+    assert.match(result.remote, /^memory:\/\/bucket\/empathyworld3d-.*\.ew3dbak$/);
 
     const admin = ctx.client();
     await admin.login('backup-admin@example.com');
@@ -147,7 +147,7 @@ describe('定期実行（runBackup）', () => {
     const result = await runBackup({ config: ctx.config, db: ctx.db, mailer: ctx.app.locals.mailer, storage: broken, log: quiet });
     assert.equal(result.ok, false);
     const mails = ctx.mails.filter((m) => /バックアップに失敗しました/.test(m.subject));
-    assert.deepEqual(mails.map((m) => m.to).sort(), ['backup-admin@example.com', 'ops@freeworld3d.test']);
+    assert.deepEqual(mails.map((m) => m.to).sort(), ['backup-admin@example.com', 'ops@empathyworld3d.test']);
     assert.match(mails[0].subject, /至急/);
     assert.match(mails[0].text, /外部ストレージに接続できません/);
 

@@ -199,7 +199,7 @@ async function loadObject(file, format) {
     case 'fbx':
       return { object: new FBXLoader().parse(toArrayBuffer(buf), '') };
     case 'zip': {
-      const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'fw3d-thumb-'));
+      const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'ew3d-thumb-'));
       try {
         const inner = await extractFirstModel(file, dir);
         return inner ? await loadObject(inner.file, inner.format) : null;

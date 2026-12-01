@@ -11,7 +11,7 @@ import { startServer } from './helpers.js';
 
 let ctx;
 before(async () => {
-  ctx = await startServer({ baseUrl: 'https://freeworld3d.test' });
+  ctx = await startServer({ baseUrl: 'https://empathyworld3d.test' });
 });
 after(async () => {
   await ctx.close();
@@ -34,7 +34,7 @@ test('新しいアドレスで確認すると変更され、古いアドレス�
   const res = await requestChange(c, 'after@example.com');
   assert.equal(res.status, 302);
   // 新しいアドレスに確認リンク、古いアドレスに手続きの通知
-  assert.match(mailsTo('after@example.com').at(-1).text, /https:\/\/freeworld3d\.test\/confirm-email-change\?token=/);
+  assert.match(mailsTo('after@example.com').at(-1).text, /https:\/\/empathyworld3d\.test\/confirm-email-change\?token=/);
   const notice = mailsTo('before@example.com').at(-1);
   assert.match(notice.subject, /変更の手続きがありました/);
   assert.doesNotMatch(notice.text, /after@example\.com/); // 新しいアドレスは一部伏せる
@@ -157,7 +157,7 @@ test('通知メールでは新しいアドレスの一部を伏せる', () => {
 });
 
 test('変更機能の導入前のトークン表は、既存のトークンを残したまま移行される', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-tok-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-tok-'));
   const dbPath = path.join(dir, 'old.db');
   const key = 'token-migration-key-0123456789abcdef';
   const old = new Database(dbPath);

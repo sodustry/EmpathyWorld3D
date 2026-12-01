@@ -53,17 +53,17 @@ jobs:
           context: .
           load: true
           push: false
-          tags: freeworld3d:ci
+          tags: empathyworld3d:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: 本番設定で起動できるか確認
         run: |
-          docker run -d --name fw3d -p 3000:3000 \
+          docker run -d --name ew3d -p 3000:3000 \
             -e DB_ENCRYPTION_KEY="$(openssl rand -hex 32)" \
-            -e BASE_URL=https://ci.freeworld3d.test \
+            -e BASE_URL=https://ci.empathyworld3d.test \
             -e SMTP_HOST=smtp.invalid \
-            freeworld3d:ci
+            empathyworld3d:ci
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:3000/healthz; then break; fi
             sleep 1
@@ -76,4 +76,4 @@ jobs:
 
       - name: 失敗時のログ
         if: failure()
-        run: docker logs fw3d || true
+        run: docker logs ew3d || true

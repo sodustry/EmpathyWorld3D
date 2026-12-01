@@ -10,7 +10,7 @@ import { makeBinaryStl, makeGlb, makeObj, makePng, makeZip, modelIdFrom, startSe
 
 let tmp;
 before(() => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-thumb-test-'));
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-thumb-test-'));
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

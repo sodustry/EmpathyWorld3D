@@ -1,4 +1,4 @@
-# FreeWorld3D
+# EmpathyWorld3D
 
 [![CI](https://github.com/sodustry/FreeWorld3D-/actions/workflows/ci.yml/badge.svg)](https://github.com/sodustry/FreeWorld3D-/actions/workflows/ci.yml)
 
@@ -67,7 +67,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で、`main` へのプッシュと
 
 - 登録するとメールアドレス確認のメールが届きます。確認が済むまで、ログインと閲覧はできますがモデルは投稿できません（リンクの有効期限は24時間）。
 - ログイン画面の「パスワードを忘れた方」から、再設定用のリンク（有効期限1時間・1回限り）をメールで受け取れます。再設定すると全端末でログアウトされ、変更通知メールが届きます。
-- **本番**: `SMTP_HOST` などの SMTP 設定と、メール内リンク用の `BASE_URL`（例: `https://freeworld3d.example`）が必須です。未設定だと起動しません。
+- **本番**: `SMTP_HOST` などの SMTP 設定と、メール内リンク用の `BASE_URL`（例: `https://empathyworld3d.example`）が必須です。未設定だと起動しません。
 - **開発**: SMTP を設定しなければメールは送信されず、`data/mail-outbox/` に `.eml` で保存され、本文（リンク）がサーバーのコンソールに表示されます。
 - 「アカウント設定」からメールアドレスを変更できます。新しいアドレスに確認リンク（有効期限24時間）を送り、開かれた時点で切り替えます。古いアドレスには手続きと完了を通知し、古いアドレス宛ての再設定リンクは無効にします。
 - メール確認の機能を追加する前から登録済みのアカウントは、確認済みとして扱われます。
@@ -103,7 +103,7 @@ npm run create-admin -- admin@your-domain.example 運営
 
 **毎日の自動バックアップ**（Docker では `backup` サービスが担当）
 
-- 毎日 `BACKUP_TIME`（既定 03:00・日本時間）に、DB とアップロードファイルを 1 つのアーカイブ（`.fw3dbak`）にまとめ、**全体を AES-256-GCM で暗号化**して `backups/` に保存します。
+- 毎日 `BACKUP_TIME`（既定 03:00・日本時間）に、DB とアップロードファイルを 1 つのアーカイブ（`.ew3dbak`）にまとめ、**全体を AES-256-GCM で暗号化**して `backups/` に保存します。
 - `BACKUP_S3_BUCKET` などを設定すると、**外部ストレージ（S3 互換: AWS S3 / Cloudflare R2 / Backblaze B2 / Wasabi など）にも送ります**。サーバーごと壊れても復元できるよう、設定を強くおすすめします。
 - 古いものは自動で消します（サーバー内 `BACKUP_KEEP`＝7世代、外部 `BACKUP_REMOTE_KEEP`＝30世代）。
 - 失敗すると運営者（と `ADMIN_NOTIFY_EMAIL`）に「至急」メールで知らせます。運営画面にも最後に成功した日時と、失敗・36時間以上未実行の警告を表示します。
@@ -120,13 +120,13 @@ npm run backup                                   # Docker: docker compose exec b
 **復元する**
 
 ```bash
-npm run restore -- backups/freeworld3d-<日時>.fw3dbak ./restored
+npm run restore -- backups/empathyworld3d-<日時>.ew3dbak ./restored
 ```
 
 空のフォルダに展開し、DB が今のキーで開けるかも確かめます（稼働中のデータは書き換えません）。外部ストレージから戻す場合は、先にそのファイルをダウンロードしてから実行します。展開後の戻し方は次のとおりです。
 
 1. サーバーを止める（Docker: `docker compose stop app backup`）
-2. 展開した `freeworld3d.db` を `data/freeworld3d.db` に、`uploads/` を `data/uploads/` に置き換える（`data/freeworld3d.db-wal` と `-shm` があれば削除）
+2. 展開した `empathyworld3d.db` を `data/empathyworld3d.db` に、`uploads/` を `data/uploads/` に置き換える（`data/empathyworld3d.db-wal` と `-shm` があれば削除）
 3. バックアップ作成時と同じ `DB_ENCRYPTION_KEY` で起動する
 
 ### 本番公開（Docker + HTTPS）
@@ -137,7 +137,7 @@ Caddy が Let's Encrypt の証明書を自動で取得・更新し、`http://` �
 **準備するもの**
 
 1. Docker が動くサーバー（VPS など）
-2. 公開ドメイン（例: `freeworld3d.example`）。DNS の A/AAAA レコードをサーバーの IP アドレスに向けておく
+2. 公開ドメイン（例: `empathyworld3d.example`）。DNS の A/AAAA レコードをサーバーの IP アドレスに向けておく
 3. サーバーのファイアウォールで 80 番と 443 番を開ける（証明書の取得に 80 番も使います）
 4. メール送信サービス（SMTP）
 
@@ -177,7 +177,7 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `AUTO_THUMBNAILS` | 1 | `0` でサーバー側のサムネイル自動作成を止める |
 | `THUMBNAIL_TIMEOUT_SEC` | 60 | サムネイル 1 件の作成にかけてよい最大秒数 |
 | `ADMIN_NOTIFY_EMAIL` | （なし） | 通報の通知を運営者アカウント以外にも送る宛先（カンマ区切り） |
-| `MAIL_FROM` | `FreeWorld3D <no-reply@example.com>` | 送信元アドレス |
+| `MAIL_FROM` | `EmpathyWorld3D <no-reply@example.com>` | 送信元アドレス |
 | `DATA_DIR` | `./data` | DB とアップロードファイルの保存先 |
 | `BACKUP_DIR` | `./backups` | バックアップの保存先 |
 | `BACKUP_TIME` / `BACKUP_TZ` | 03:00 / Asia/Tokyo | 毎日のバックアップ時刻とタイムゾーン |
@@ -191,7 +191,7 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `TRUST_PROXY` | 本番時 1 | リバースプロキシの段数（HTTPS 判定・IP 記録・レート制限用） |
 | `MAINTENANCE_MODE` | 0 | `1` で閲覧・ダウンロード以外を停止して案内を表示 |
 | `CONTACT_EMAIL` | support@example.com | 問い合わせ窓口として表示するアドレス |
-| `SITE_NAME` | FreeWorld3D | サイト名 |
+| `SITE_NAME` | EmpathyWorld3D | サイト名 |
 
 ## サービス開始前に決めること（要件定義書 §11）
 

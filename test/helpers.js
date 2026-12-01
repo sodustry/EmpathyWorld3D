@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config.js';
 
 /** 一時ディレクトリにアプリを起動する。 */
 export async function startServer(overrides = {}) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-test-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-test-'));
   process.env.DISABLE_RATE_LIMIT = '1';
   const mails = [];
   const mailTransport = { send: async (message) => void mails.push(message) };

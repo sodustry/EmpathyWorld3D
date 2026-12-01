@@ -5,7 +5,7 @@ import { startServer } from './helpers.js';
 
 let ctx;
 before(async () => {
-  ctx = await startServer({ baseUrl: 'https://freeworld3d.test' });
+  ctx = await startServer({ baseUrl: 'https://empathyworld3d.test' });
 });
 after(async () => {
   await ctx.close();
@@ -21,7 +21,7 @@ describe('メールアドレスの確認', () => {
     const mails = mailsTo('verify1@example.com');
     assert.equal(mails.length, 1);
     assert.match(mails[0].subject, /メールアドレスの確認/);
-    assert.match(mails[0].text, /https:\/\/freeworld3d\.test\/verify-email\?token=/);
+    assert.match(mails[0].text, /https:\/\/empathyworld3d\.test\/verify-email\?token=/);
     assert.equal(userRow('verify1@example.com').email_verified_at, null);
 
     // 未確認でもログイン・閲覧はできるが、投稿はできない
@@ -89,7 +89,7 @@ describe('パスワード再設定', () => {
     assert.match(await req.text(), /リンクを送りました/);
     const link = guest.linkFromMail('reset1@example.com', '/reset-password?token=');
     assert.ok(link);
-    assert.match(mailsTo('reset1@example.com').at(-1).text, /https:\/\/freeworld3d\.test\/reset-password/);
+    assert.match(mailsTo('reset1@example.com').at(-1).text, /https:\/\/empathyworld3d\.test\/reset-password/);
 
     const form = await guest.getText(link);
     assert.equal(form.res.status, 200);
@@ -171,7 +171,7 @@ test('メール確認機能の導入前からいるユーザーは確認済み�
   const path = await import('node:path');
   const { default: Database } = await import('better-sqlite3-multiple-ciphers');
   const { openDatabase } = await import('../src/db.js');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fw3d-mig-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ew3d-mig-'));
   const dbPath = path.join(dir, 'old.db');
   const old = new Database(dbPath);
   old.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE COLLATE NOCASE,

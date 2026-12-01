@@ -1,10 +1,10 @@
-// バックアップ（.fw3dbak）を、空のフォルダに展開する。稼働中のデータは書き換えない。
+// バックアップ（.ew3dbak）を、空のフォルダに展開する。稼働中のデータは書き換えない。
 //   npm run restore -- <バックアップファイル> <展開先フォルダ>
 //
 // 展開後の戻し方:
 //   1. サーバー（Docker なら docker compose stop app backup）を止める
-//   2. 展開先の freeworld3d.db を data/freeworld3d.db に、uploads/ を data/uploads/ に置き換える
-//      （data/freeworld3d.db-wal と -shm が残っていれば削除する）
+//   2. 展開先の empathyworld3d.db を data/empathyworld3d.db に、uploads/ を data/uploads/ に置き換える
+//      （data/empathyworld3d.db-wal と -shm が残っていれば削除する）
 //   3. バックアップ作成時と同じ DB_ENCRYPTION_KEY で起動する
 import path from 'node:path';
 import { restoreBackup } from '../src/backup.js';

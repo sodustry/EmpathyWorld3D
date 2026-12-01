@@ -3,8 +3,8 @@ import { promisify } from 'node:util';
 
 const scrypt = promisify(crypto.scrypt);
 
-const SESSION_COOKIE = 'fw3d_sid';
-const CSRF_COOKIE = 'fw3d_csrf';
+const SESSION_COOKIE = 'ew3d_sid';
+const CSRF_COOKIE = 'ew3d_csrf';
 const SESSION_DAYS = 30;
 const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 

@@ -58,6 +58,37 @@ export function passwordResetMail(config, { to, name, url }) {
   };
 }
 
+export function emailChangeConfirmMail(config, { to, name, url }) {
+  return {
+    to,
+    subject: `【${config.siteName}】メールアドレス変更の確認`,
+    text: `${name} さん\n\n${config.siteName} のアカウントのメールアドレスを、このアドレス（${to}）に変更する手続きを受け付けました。\n次のリンクを開くと変更が完了します。\n\n${url}\n\nこのリンクの有効期限は24時間です。開くまでは、これまでのメールアドレスでログインできます。${footer(config)}`,
+  };
+}
+
+export function emailChangeRequestedMail(config, { to, name, newEmail }) {
+  return {
+    to,
+    subject: `【${config.siteName}】メールアドレス変更の手続きがありました`,
+    text: `${name} さん\n\nあなたのアカウントのメールアドレスを ${maskEmail(newEmail)} に変更する手続きがありました。\n新しいアドレスに届いたリンクが開かれると、変更が完了します。\n\n心当たりがない場合は、すぐにログインしてパスワードを変更し、「アカウント設定」から手続きを取り消してください。${footer(config)}`,
+  };
+}
+
+export function emailChangedMail(config, { to, name, newEmail }) {
+  return {
+    to,
+    subject: `【${config.siteName}】メールアドレスが変更されました`,
+    text: `${name} さん\n\nあなたのアカウントのメールアドレスが ${maskEmail(newEmail)} に変更されました。今後のログインには新しいアドレスを使ってください。\n\n心当たりがない場合は、すぐにお問い合わせください。${footer(config)}`,
+  };
+}
+
+/** 古いアドレス宛ての通知では、新しいアドレスを一部伏せて表示する。 */
+export function maskEmail(email) {
+  const [local, domain = ''] = String(email).split('@');
+  const shown = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+  return `${shown}${'*'.repeat(Math.max(3, local.length - shown.length))}@${domain}`;
+}
+
 export function passwordChangedMail(config, { to, name }) {
   return {
     to,

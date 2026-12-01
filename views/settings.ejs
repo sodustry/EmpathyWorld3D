@@ -14,6 +14,26 @@
     <button class="btn btn-primary" type="submit">保存する</button>
   </form>
 </section>
+<section class="form-section" id="email">
+  <h2>メールアドレス</h2>
+  <p class="small">現在のメールアドレス: <strong><%= currentUser.email %></strong><%= currentUser.email_verified_at ? '（確認済み）' : '（未確認）' %></p>
+  <% if (pendingEmail) { %>
+    <div class="flash flash-info" role="status">
+      <p><strong><%= pendingEmail.new_email %></strong> への変更を確認待ちです。新しいアドレスに届いたリンクを開くと変更が完了します（有効期限: <%= formatDate(pendingEmail.expires_at) %>）。</p>
+      <form action="/settings/email/cancel" method="post" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-ghost btn-sm" type="submit">変更を取り消す</button>
+      </form>
+    </div>
+  <% } %>
+  <form class="form" action="/settings/email" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="new_email">新しいメールアドレス</label><input id="new_email" name="new_email" type="email" autocomplete="email" maxlength="254" required></div>
+    <div class="field"><label for="email_password">確認のため現在のパスワードを入力</label><input id="email_password" name="password" type="password" autocomplete="current-password" required></div>
+    <p class="help">新しいアドレスに確認メールを送ります。リンクを開くまでは、今のアドレスでログインできます。今のアドレスにも、手続きがあったことをお知らせします。</p>
+    <button class="btn btn-primary" type="submit">確認メールを送る</button>
+  </form>
+</section>
 <section class="form-section">
   <h2>パスワードの変更</h2>
   <form class="form" action="/settings/password" method="post">

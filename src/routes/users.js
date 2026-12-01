@@ -1,11 +1,21 @@
 import path from 'node:path';
 import { Router } from 'express';
 import { audit } from '../audit.js';
-import { PASSWORD_MIN, destroySession, destroyUserSessions, hashPassword, requireLogin, verifyPassword } from '../auth.js';
+import {
+  EMAIL_RE,
+  PASSWORD_MIN,
+  destroySession,
+  destroyUserSessions,
+  hashPassword,
+  requireLogin,
+  verifyPassword,
+} from '../auth.js';
+import { transaction } from '../db.js';
 import { removeQuietly } from '../files.js';
-import { passwordChangedMail } from '../mailer.js';
-import { sendQuietly } from './auth.js';
+import { emailChangeConfirmMail, emailChangeRequestedMail, emailChangedMail, passwordChangedMail } from '../mailer.js';
 import { listUserModels, markDeleted, openReportCount, userStorageUsed } from '../models.js';
+import { cancelPendingTokens, consumeTokenRow, findPendingEmailChange, issueToken } from '../tokens.js';
+import { makeLimiter, sendQuietly } from './auth.js';
 
 function normalizeWebsite(value) {
   const v = String(value ?? '').trim();
@@ -63,9 +73,90 @@ export default function userRoutes() {
       title: 'アカウント設定',
       errors,
       values: values ?? { display_name: req.user.display_name, bio: req.user.bio, website: req.user.website },
+      pendingEmail: findPendingEmailChange(req.app.locals.db, req.user.id),
     });
 
   router.get('/settings', requireLogin, (req, res) => renderSettings(req, res));
+
+  // ---- メールアドレスの変更 ----
+  // 新しいアドレスに確認リンクを送り、開かれた時点で切り替える。古いアドレスにも通知する。
+  const emailLimiter = makeLimiter({
+    windowMs: 15 * 60_000,
+    limit: 5,
+    message: 'メールの送信回数が多すぎます。15分ほど待ってから再度お試しください。',
+  });
+
+  router.post('/settings/email', requireLogin, emailLimiter, async (req, res, next) => {
+    try {
+      const { db, config, mailer } = req.app.locals;
+      const newEmail = String(req.body.new_email ?? '').trim();
+      const fail = (message) => renderSettings(req, res, 400, [`メールアドレスの変更: ${message}`]);
+      if (!EMAIL_RE.test(newEmail) || newEmail.length > 254) return fail('メールアドレスの形式が正しくありません。');
+      if (newEmail.toLowerCase() === String(req.user.email).toLowerCase()) return fail('現在と同じメールアドレスです。');
+      const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+      if (!(await verifyPassword(String(req.body.password ?? ''), row.password_hash))) return fail('パスワードが正しくありません。');
+      if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(newEmail)) {
+        return fail('このメールアドレスは別のアカウントで使われています。');
+      }
+
+      const token = issueToken(db, req.user.id, 'email_change', { newEmail });
+      const url = `${config.baseUrl}/confirm-email-change?token=${encodeURIComponent(token)}`;
+      try {
+        await mailer.send(emailChangeConfirmMail(config, { to: newEmail, name: req.user.display_name, url }));
+      } catch (err) {
+        if (config.env !== 'test') console.error('確認メールの送信に失敗しました', err);
+        cancelPendingTokens(db, req.user.id, 'email_change');
+        return renderSettings(req, res, 502, ['メールアドレスの変更: 確認メールを送信できませんでした。アドレスを確かめて、時間をおいて再度お試しください。']);
+      }
+      await sendQuietly(req, emailChangeRequestedMail(config, { to: req.user.email, name: req.user.display_name, newEmail }));
+      audit(db, req, { action: 'user.email_change_requested', targetType: 'user', targetId: req.user.id });
+      res.flash('success', `${newEmail} に確認メールを送りました。メール内のリンクを開くと、メールアドレスの変更が完了します。`);
+      res.redirect('/settings');
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/settings/email/cancel', requireLogin, (req, res) => {
+    const { db } = req.app.locals;
+    const removed = cancelPendingTokens(db, req.user.id, 'email_change');
+    if (removed) audit(db, req, { action: 'user.email_change_cancelled', targetType: 'user', targetId: req.user.id });
+    res.flash('info', removed ? 'メールアドレスの変更を取り消しました。' : '取り消す手続きはありません。');
+    res.redirect('/settings');
+  });
+
+  router.get('/confirm-email-change', async (req, res, next) => {
+    try {
+      const { db, config } = req.app.locals;
+      const invalid = (message) =>
+        res.status(400).render('error', { title: 'メールアドレスを変更できませんでした', message });
+      const token = consumeTokenRow(db, req.query.token, 'email_change');
+      if (!token) {
+        return invalid('リンクの有効期限（24時間）が切れているか、既に使われているか、取り消されています。必要なら「アカウント設定」からもう一度手続きしてください。');
+      }
+      const user = db.prepare('SELECT id, email, display_name, status FROM users WHERE id = ?').get(token.user_id);
+      if (!user || user.status === 'suspended') return invalid('このアカウントは現在利用できません。');
+      if (db.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').get(token.new_email, user.id)) {
+        return invalid('このメールアドレスは、手続きの後に別のアカウントで使われました。別のアドレスでもう一度手続きしてください。');
+      }
+      transaction(db, () => {
+        db.prepare(
+          `UPDATE users SET email = ?, email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
+        ).run(token.new_email, user.id);
+        // 古いアドレス宛てに送った再設定リンクなどは使えなくする
+        cancelPendingTokens(db, user.id, 'email_change');
+        cancelPendingTokens(db, user.id, 'reset');
+        cancelPendingTokens(db, user.id, 'verify');
+      });
+      audit(db, req, { action: 'user.email_change', targetType: 'user', targetId: user.id, detail: { from: user.email, to: token.new_email } });
+      await sendQuietly(req, emailChangedMail(config, { to: user.email, name: user.display_name, newEmail: token.new_email }));
+      res.flash('success', `メールアドレスを ${token.new_email} に変更しました。今後は新しいアドレスでログインしてください。`);
+      res.redirect(req.user?.id === user.id ? '/settings' : '/login');
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.post('/settings/profile', requireLogin, (req, res) => {
     const { db } = req.app.locals;

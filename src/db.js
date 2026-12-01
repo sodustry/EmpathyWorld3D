@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3-multiple-ciphers';
 
+// new_email: メールアドレス変更（email_change）のときの変更先アドレス
+const EMAIL_TOKENS_TABLE = `CREATE TABLE IF NOT EXISTS email_tokens (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose     TEXT NOT NULL CHECK (purpose IN ('verify', 'reset', 'email_change')),
+  token_hash  TEXT NOT NULL UNIQUE,
+  new_email   TEXT,
+  expires_at  TEXT NOT NULL,
+  used_at     TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);`;
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -95,16 +107,8 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at);
 
--- メール確認・パスワード再設定用のワンタイムトークン（ハッシュのみ保存）
-CREATE TABLE IF NOT EXISTS email_tokens (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  purpose     TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
-  token_hash  TEXT NOT NULL UNIQUE,
-  expires_at  TEXT NOT NULL,
-  used_at     TEXT,
-  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-);
+-- メール確認・パスワード再設定・メールアドレス変更用のワンタイムトークン（ハッシュのみ保存）
+${EMAIL_TOKENS_TABLE}
 CREATE INDEX IF NOT EXISTS idx_email_tokens_user ON email_tokens(user_id, purpose);
 
 CREATE TABLE IF NOT EXISTS settings (
@@ -184,6 +188,24 @@ function migrateBeforeSchema(db) {
     const since = columns.includes('created_at') ? 'created_at' : "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
     db.exec(`UPDATE users SET email_verified_at = ${since} WHERE email_verified_at IS NULL`);
   }
+  migrateEmailTokens(db);
+}
+
+/**
+ * email_tokens に「メールアドレス変更」用の種類と new_email 列を足す。
+ * SQLite は CHECK 制約を変更できないため、表を作り直して既存のトークンを移す。
+ */
+function migrateEmailTokens(db) {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'email_tokens'").get();
+  if (!row || row.sql.includes('email_change')) return;
+  transaction(db, () => {
+    db.exec('ALTER TABLE email_tokens RENAME TO email_tokens_old');
+    db.exec('DROP INDEX IF EXISTS idx_email_tokens_user');
+    db.exec(EMAIL_TOKENS_TABLE);
+    db.exec(`INSERT INTO email_tokens (id, user_id, purpose, token_hash, expires_at, used_at, created_at)
+             SELECT id, user_id, purpose, token_hash, expires_at, used_at, created_at FROM email_tokens_old`);
+    db.exec('DROP TABLE email_tokens_old');
+  });
 }
 
 /** BEGIN/COMMIT で fn を囲む。例外時はロールバックする。 */

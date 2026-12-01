@@ -239,3 +239,4 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 }
 
 .verify-banner { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.inline-form { margin-top: 8px; }

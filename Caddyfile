@@ -1,0 +1,33 @@
+# HTTPS 終端用のリバースプロキシ（Caddy）。
+# DOMAIN に公開ドメインを設定すると、Let's Encrypt の証明書を自動で取得・更新する。
+#   - http:// へのアクセスは自動で https:// にリダイレクトされる
+#   - DOMAIN=localhost の場合は、Caddy 内部の認証局で発行した証明書を使う（ローカル確認用）
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# アップロード上限（MAX_MODEL_MB）より少し大きくしておく
+	request_body {
+		max_size {$MAX_REQUEST_BODY:120MB}
+	}
+
+	reverse_proxy app:3000 {
+		# 大きなファイルのアップロード・ダウンロードを途中で切らない
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+
+	header {
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

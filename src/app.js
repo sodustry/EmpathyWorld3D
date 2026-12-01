@@ -42,6 +42,16 @@ export function createApp(config) {
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
 
+  // 死活監視はコンテナ内から HTTP で叩くため、HTTPS リダイレクトより前に置く
+  app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+  // 本番では HTTP のリクエストを HTTPS（BASE_URL）へ転送する。
+  // req.secure はリバースプロキシの X-Forwarded-Proto を信頼して判定する（TRUST_PROXY）。
+  app.use((req, res, next) => {
+    if (!config.requireHttps || req.secure) return next();
+    res.redirect(308, `${config.baseUrl}${req.originalUrl}`);
+  });
+
   app.use((req, res, next) => {
     res.locals.nonce = crypto.randomBytes(16).toString('base64');
     next();
@@ -71,8 +81,6 @@ export function createApp(config) {
     '/vendor/three',
     express.static(path.join(config.root, 'node_modules', 'three'), { maxAge: config.env === 'production' ? '7d' : 0 }),
   );
-
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
 
   app.use(cookieParser());
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));

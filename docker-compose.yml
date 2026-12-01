@@ -1,25 +1,49 @@
-# 本番に近い構成: アプリ + ClamAV（ウイルス検査）
-# HTTPS はこの前段のリバースプロキシ（Caddy / nginx / クラウドのロードバランサーなど）で終端する。
+# 本番構成: Caddy（HTTPS 終端）+ アプリ + ClamAV（ウイルス検査）
+#
+# 必要な準備:
+#   1. サーバーを用意し、公開ドメイン（例: freeworld3d.example）の DNS をサーバーの IP に向ける
+#   2. サーバーのポート 80 と 443 を開ける（証明書の取得に 80 番も使う）
+#   3. .env に DOMAIN・ACME_EMAIL・DB_ENCRYPTION_KEY・SMTP_* を書く（README 参照）
+#
+# 外部に公開するのは Caddy の 80/443 だけ。アプリ（3000番）は外から直接つながらない。
 services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN（公開ドメイン）を .env に設定してください}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL（証明書の期限通知を受け取るメールアドレス）を .env に設定してください}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # 取得した証明書（消すと再取得になる）
+      - caddy-config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
   app:
     build: .
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     environment:
       NODE_ENV: production
-      # データベースの暗号化キー。.env に DB_ENCRYPTION_KEY=... を書いておく（未設定なら起動しない）
+      TRUST_PROXY: "1" # Caddy 1段を経由する
+      BASE_URL: https://${DOMAIN}
+      # データベースの暗号化キー（未設定なら起動しない）
       DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY を .env に設定してください}
-      # メール確認・パスワード再設定に使う（.env に書いておく）
-      BASE_URL: ${BASE_URL:?BASE_URL を .env に設定してください}
+      # メール確認・パスワード再設定に使う
       SMTP_HOST: ${SMTP_HOST:?SMTP_HOST を .env に設定してください}
       SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-0}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-FreeWorld3D <no-reply@example.com>}
       CLAMD_HOST: clamav
       CLAMD_PORT: "3310"
-      CONTACT_EMAIL: support@example.com
-      # TRUST_PROXY: "1"          # リバースプロキシの段数
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
       # MAX_MODEL_MB: "100"
       # USER_QUOTA_MB: "1024"
       # MAINTENANCE_MODE: "1"
@@ -29,9 +53,13 @@ services:
     depends_on:
       - clamav
     restart: unless-stopped
+
   clamav:
     image: clamav/clamav:stable
     restart: unless-stopped
+
 volumes:
+  caddy-data:
+  caddy-config:
   fw3d-data:
   fw3d-backups:

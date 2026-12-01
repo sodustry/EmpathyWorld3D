@@ -37,8 +37,10 @@ export function loadConfig(overrides = {}) {
     clamdHost: env.CLAMD_HOST ?? '',
     clamdPort: int(env.CLAMD_PORT, 3310),
 
-    // HTTPS 終端はリバースプロキシで行う前提。本番では Cookie を Secure にする。
+    // HTTPS 終端はリバースプロキシ（Caddy）で行う前提。本番では Cookie を Secure にし、
+    // HTTP で届いたリクエストは HTTPS にリダイレクトする。
     secureCookies: env.NODE_ENV === 'production',
+    requireHttps: env.NODE_ENV === 'production',
     trustProxy: env.TRUST_PROXY ?? (env.NODE_ENV === 'production' ? '1' : ''),
 
     // メンテナンス時は true にすると閲覧以外を停止して案内を表示する（NFR-03）。
@@ -64,6 +66,9 @@ export function loadConfig(overrides = {}) {
   merged.dbKey = overrides.dbKey ?? resolveDbKey(merged);
   if (merged.env === 'production') {
     if (!process.env.BASE_URL) throw new Error('本番環境では BASE_URL（例: https://freeworld3d.example）の設定が必要です。');
+    if (!merged.baseUrl.startsWith('https://')) {
+      throw new Error('本番環境の BASE_URL は https:// で始まる必要があります。');
+    }
     if (!merged.smtp.host && !merged.mailTransport) {
       throw new Error('本番環境では SMTP_HOST などメール送信の設定が必要です（メール確認・パスワード再設定に使います）。');
     }

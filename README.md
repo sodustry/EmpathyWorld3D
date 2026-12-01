@@ -79,25 +79,48 @@ npm run backup     # backups/<日時>/ に DB とモデルファイルを保存�
 バックアップのデータベースも同じキーで暗号化されています。復元はサーバーを停止し、`data/freeworld3d.db` と `data/uploads/` をバックアップの内容で置き換えてから、**バックアップ作成時と同じ `DB_ENCRYPTION_KEY`** で起動します。
 定期実行（cron / タスクスケジューラ）と別ストレージへの転送は運用環境で設定してください。
 
-### Docker（ClamAV 付き）
+### 本番公開（Docker + HTTPS）
+
+`docker-compose.yml` は **Caddy（HTTPS）＋ アプリ ＋ ClamAV（ウイルス検査）** の構成です。
+Caddy が Let's Encrypt の証明書を自動で取得・更新し、`http://` へのアクセスは `https://` に転送します。外部に公開されるのは Caddy の 80/443 番だけで、アプリ（3000番）には外から直接つながりません。
+
+**準備するもの**
+
+1. Docker が動くサーバー（VPS など）
+2. 公開ドメイン（例: `freeworld3d.example`）。DNS の A/AAAA レコードをサーバーの IP アドレスに向けておく
+3. サーバーのファイアウォールで 80 番と 443 番を開ける（証明書の取得に 80 番も使います）
+4. メール送信サービス（SMTP）
+
+**手順**
 
 ```bash
-echo "DB_ENCRYPTION_KEY=$(openssl rand -hex 32)" > .env   # 初回のみ。.env は Git 管理外
-# .env に BASE_URL・SMTP_HOST・SMTP_USER・SMTP_PASS・MAIL_FROM も書き足す
+cp .env.example .env
+# .env を編集: DOMAIN・ACME_EMAIL・SMTP_* を設定し、DB_ENCRYPTION_KEY には次の出力を貼る
+openssl rand -hex 32
 docker compose up -d --build
 docker compose exec app node scripts/create-admin.js admin@your-domain.example
 ```
 
-HTTPS は前段のリバースプロキシで終端してください（`NODE_ENV=production` で Cookie が Secure になり、HSTS が有効になります）。
+数十秒で `https://<DOMAIN>` から利用できます。証明書は Caddy が期限前に自動更新します（`caddy-data` ボリュームに保存。消すと再取得になります）。
+
+**アプリ側の HTTPS 対策**（`NODE_ENV=production` で有効）
+
+- HTTP で届いたリクエストは `BASE_URL` の HTTPS に転送（死活監視の `/healthz` を除く）
+- HSTS（1年）、Cookie の `Secure` 属性、CSP の `upgrade-insecure-requests`
+- `BASE_URL` が `https://` でなければ起動しない
+- `TRUST_PROXY` で指定した段数のプロキシからの `X-Forwarded-Proto` だけを信頼する
+
+Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS を終端する場合も、`X-Forwarded-Proto` を付けて転送し、`TRUST_PROXY` をプロキシの段数に合わせてください。
 
 ## 環境変数
 
 | 変数 | 既定値 | 説明 |
 |---|---|---|
 | `PORT` | 3000 | 待ち受けポート |
-| `NODE_ENV` | development | `production` で Secure Cookie・HSTS を有効化 |
+| `NODE_ENV` | development | `production` で HTTPS への転送・Secure Cookie・HSTS を有効化 |
 | `DB_ENCRYPTION_KEY` | （開発時は `.dbkey` を自動作成） | データベースの暗号化キー。本番では必須（32文字以上） |
-| `BASE_URL` | `http://localhost:<PORT>` | メール内のリンクに使う公開 URL。本番では必須 |
+| `BASE_URL` | `http://localhost:<PORT>` | 公開 URL（メール内のリンク・HTTPS 転送先）。本番では `https://` 必須（Docker では `DOMAIN` から自動設定） |
+| `DOMAIN` / `ACME_EMAIL` | （なし） | Docker 構成のみ。公開ドメインと、証明書の通知を受け取るメールアドレス |
 | `SMTP_HOST` / `SMTP_PORT` | （なし）/ 587 | メール送信サーバー。本番では必須 |
 | `SMTP_USER` / `SMTP_PASS` | （なし） | SMTP の認証情報 |
 | `SMTP_SECURE` | 0 | `1` で最初から TLS 接続（ポート 465 など） |
@@ -108,7 +131,7 @@ HTTPS は前段のリバースプロキシで終端してください（`NODE_EN
 | `MAX_THUMBNAIL_MB` | 5 | サムネイル画像の上限 |
 | `USER_QUOTA_MB` | 1024 | ユーザーごとの保存容量 |
 | `CLAMD_HOST` / `CLAMD_PORT` | （なし）/ 3310 | ClamAV (clamd) の接続先。設定時は接続できないと投稿を受け付けない |
-| `TRUST_PROXY` | 本番時 1 | リバースプロキシの段数（IP 記録・レート制限用） |
+| `TRUST_PROXY` | 本番時 1 | リバースプロキシの段数（HTTPS 判定・IP 記録・レート制限用） |
 | `MAINTENANCE_MODE` | 0 | `1` で閲覧・ダウンロード以外を停止して案内を表示 |
 | `CONTACT_EMAIL` | support@example.com | 問い合わせ窓口として表示するアドレス |
 | `SITE_NAME` | FreeWorld3D | サイト名 |

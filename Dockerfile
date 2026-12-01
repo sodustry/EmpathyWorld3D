@@ -1,8 +1,18 @@
+# ---- ビルド用: 暗号化 SQLite（ネイティブモジュール）のコンパイルに必要な道具を入れる ----
+FROM node:24-slim AS deps
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# ---- 実行用: ビルド道具を含まない軽いイメージ ----
 FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
 COPY src ./src
 COPY views ./views
 COPY public ./public

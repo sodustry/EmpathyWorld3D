@@ -24,8 +24,20 @@ async function parseModel(buffer, format) {
     case 'gltf':
     case 'vrm':
       return parseGltf(buffer);
-    case 'obj':
-      return new OBJLoader().parse(new TextDecoder().decode(buffer));
+    case 'obj': {
+      // 材質ファイル（.mtl）は読まないので、色の指定がない真っ白な材質の代わりに標準の色を使う
+      const object = new OBJLoader().parse(new TextDecoder().decode(buffer));
+      object.traverse((o) => {
+        if (!o.isMesh) return;
+        const material = defaultMaterial();
+        if (o.geometry.getAttribute('color')) {
+          material.vertexColors = true;
+          material.color.set(0xffffff);
+        }
+        o.material = material;
+      });
+      return object;
+    }
     case 'stl': {
       const geometry = new STLLoader().parse(buffer);
       geometry.computeVertexNormals();
@@ -85,18 +97,25 @@ export function createViewer(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // ACES は明るい色を白く飛ばしやすいので、色を保つ「ニュートラル」のトーンマッピングを使う
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.domElement.className = 'viewer-canvas';
   container.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
   const pmrem = new THREE.PMREMGenerator(renderer);
+  // 映り込み用の環境光は控えめにし（強いと色が薄くなる）、向きのある光で立体感を出す
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-  sun.position.set(3, 5, 4);
-  scene.add(sun);
+  scene.environmentIntensity = 0.35;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a94a3, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  key.position.set(3, 5, 4);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35);
+  fill.position.set(-4, 2, -3);
+  scene.add(fill);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 1000);
   camera.position.set(2, 1.5, 3);
@@ -129,18 +148,23 @@ export function createViewer(container) {
     if (box.isEmpty()) return;
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
-    const radius = Math.max(size.x, size.y, size.z) / 2 || 1;
+    // 外接球の半径（箱の対角線の半分）。辺の長さの半分だと、立方体などの角がはみ出す
+    const radius = size.length() / 2 || 1;
     // 原点付近に、底面を床に合わせて置く
     object.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
-    const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.1;
+    // 縦と横の視野のうち狭いほうに、外接球が収まる距離
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    const dist = (radius / Math.sin(Math.min(vFov, hFov) / 2)) * 1.05;
     camera.near = dist / 100;
     camera.far = dist * 100;
-    camera.position.set(dist * 0.6, size.y * 0.5 + dist * 0.35, dist * 0.8);
-    controls.target.set(0, size.y / 2, 0);
+    const target = new THREE.Vector3(0, size.y / 2, 0);
+    camera.position.copy(target).addScaledVector(new THREE.Vector3(0.6, 0.38, 0.8).normalize(), dist);
+    controls.target.copy(target);
     camera.updateProjectionMatrix();
     controls.update();
     if (grid) scene.remove(grid);
-    grid = new THREE.GridHelper(radius * 4, 20, 0x9aa4b2, 0xd0d6de);
+    grid = new THREE.GridHelper(radius * 3, 20, 0x9aa4b2, 0xd0d6de);
     scene.add(grid);
   }
 
@@ -162,6 +186,10 @@ export function createViewer(container) {
         scene.remove(current);
         disposeObject(current);
       }
+      // 面の向き（表裏）が逆になっているモデルでも欠けて見えないよう、両面を描く
+      object.traverse((o) => {
+        for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.side = THREE.DoubleSide;
+      });
       current = object;
       scene.add(object);
       frame(object);

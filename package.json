@@ -16,7 +16,8 @@
     "backup": "node scripts/backup.js",
     "seed:dev": "node scripts/seed-dev.js",
     "restore": "node scripts/restore.js",
-    "backup:scheduler": "node scripts/backup-scheduler.js"
+    "backup:scheduler": "node scripts/backup-scheduler.js",
+    "thumbnails": "node scripts/thumbnails.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

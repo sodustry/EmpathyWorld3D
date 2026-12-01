@@ -243,3 +243,4 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 .backup-panel { margin-bottom: 16px; }
 .backup-panel p { margin: 4px 0; }
 .backup-warn { border-color: #efc2c2; background: #fdf0f0; }
+.thumb-tools { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }

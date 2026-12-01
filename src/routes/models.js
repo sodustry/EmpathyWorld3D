@@ -213,6 +213,8 @@ export default function modelRoutes() {
         targetId: id,
         detail: { title: fields.title, license: fields.license, visibility: fields.visibility, size: checked.size },
       });
+      // サムネイルがなければ、サーバー側で自動作成する（応答は待たせない）
+      if (!thumbnailName && config.autoThumbnails) req.app.locals.thumbnails.enqueue(id);
       res.flash('success', fields.visibility === 'public' ? 'モデルを公開しました。' : 'モデルを非公開で保存しました。準備ができたら公開してください。');
       if (wantsJson(req)) return res.json({ ok: true, id, redirect: `/models/${id}` });
       res.redirect(`/models/${id}`);
@@ -374,6 +376,9 @@ export default function modelRoutes() {
         thumbnailName,
         tags: parseTags(fields.tagsText),
       });
+      if (thumbnailName) {
+        db.prepare('UPDATE models SET thumbnail_auto = 0, thumbnail_failed_at = NULL WHERE id = ?').run(model.id);
+      }
       if (thumbnailName && model.thumbnail_name) {
         await removeQuietly(path.join(config.uploadDir, 'thumbs', model.thumbnail_name));
       }
@@ -436,6 +441,39 @@ export default function modelRoutes() {
       res.flash('success', `「${model.title}」を削除しました。`);
       res.redirect('/me/models');
     } catch (err) {
+      next(err);
+    }
+  });
+
+  // ---- サムネイルの差し替え（詳細画面の 3D プレビューから撮影した画像など） ----
+  router.post('/models/:id/thumbnail', requireCanPost, runUpload, async (req, res, next) => {
+    const { db, config } = req.app.locals;
+    const thumbFile = req.files?.thumbnail?.[0];
+    const strayModel = req.files?.model?.[0];
+    const cleanup = () => Promise.all([removeQuietly(thumbFile?.path), removeQuietly(strayModel?.path)]);
+    const fail = async (status, message) => {
+      await cleanup();
+      return res.status(status).json({ ok: false, errors: [message] });
+    };
+    try {
+      const model = loadOwned(req, res);
+      if (!model) return cleanup();
+      if (!verifyCsrf(req)) return fail(403, 'ページの有効期限が切れました。再読み込みしてからお試しください。');
+      if (req.uploadError) return fail(req.uploadError.status, req.uploadError.message);
+      if (!thumbFile) return fail(400, 'サムネイル画像がありません。');
+      const ext = await validateThumbnail(thumbFile.path, config);
+      const name = await moveInto(thumbFile.path, path.join(config.uploadDir, 'thumbs'), ext);
+      await removeQuietly(strayModel?.path);
+      db.prepare(
+        `UPDATE models SET thumbnail_name = ?, thumbnail_auto = 0, thumbnail_failed_at = NULL,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
+      ).run(name, model.id);
+      if (model.thumbnail_name) await removeQuietly(path.join(config.uploadDir, 'thumbs', model.thumbnail_name));
+      audit(db, req, { action: 'model.thumbnail', targetType: 'model', targetId: model.id });
+      res.json({ ok: true, url: `/models/${model.id}/thumbnail?v=${Date.now()}` });
+    } catch (err) {
+      await cleanup();
+      if (err instanceof UploadRejected) return res.status(err.status).json({ ok: false, errors: [err.message] });
       next(err);
     }
   });

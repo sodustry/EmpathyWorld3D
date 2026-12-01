@@ -25,8 +25,40 @@ startBtn?.addEventListener('click', async () => {
     root.querySelector('.viewer-poster').hidden = true;
     showStatus('');
     help.hidden = false;
+    if (root.dataset.owner === '1') enableThumbnailButton(viewer);
   } catch (err) {
     console.error(err);
     showStatus('このモデルはプレビューを表示できませんでした。ファイルはダウンロードしてお使いのソフトで開けます。');
   }
 });
+
+// 投稿者だけ: 今の角度をサムネイルにする
+function enableThumbnailButton(viewer) {
+  const tools = document.getElementById('thumb-tools');
+  const button = document.getElementById('set-thumbnail');
+  const status = document.getElementById('set-thumbnail-status');
+  tools.hidden = false;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = '保存しています…';
+    try {
+      const blob = await viewer.capture(800, 600);
+      const data = new FormData();
+      data.set('thumbnail', blob, 'thumbnail.png');
+      const res = await fetch(root.dataset.thumbnailEndpoint, {
+        method: 'POST',
+        body: data,
+        headers: { Accept: 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+        credentials: 'same-origin',
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.ok) throw new Error(body?.errors?.[0] ?? `エラー ${res.status}`);
+      root.querySelector('.viewer-poster').src = body.url;
+      status.textContent = 'サムネイルを更新しました。';
+    } catch (err) {
+      status.textContent = `サムネイルを保存できませんでした: ${err.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}

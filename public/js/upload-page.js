@@ -20,6 +20,7 @@ const remaining = Number(form.dataset.remaining);
 
 let viewer = null;
 let capturedBlob = null;
+let previewReady = false; // プレビューが表示できているか
 
 const formatBytes = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -49,6 +50,7 @@ function viewerMessage(text) {
 modelInput.addEventListener('change', async () => {
   const file = modelInput.files[0];
   capturedBlob = null;
+  previewReady = false;
   capturedImg.hidden = true;
   if (!file) {
     previewBox.hidden = true;
@@ -83,6 +85,7 @@ modelInput.addEventListener('change', async () => {
     await viewer.load(await file.arrayBuffer(), ext);
     viewerMessage('');
     captureBtn.hidden = false;
+    previewReady = true;
   } catch (err) {
     console.error(err);
     viewerMessage('このファイルはプレビューを表示できませんでした。形式が正しいか確認してください（投稿時にもサーバーで検査します）。');
@@ -97,13 +100,21 @@ captureBtn.addEventListener('click', async () => {
   capturedImg.hidden = false;
 });
 
-form.addEventListener('submit', (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   const thumb = thumbInput.files[0];
   if (thumb && thumb.size > maxThumb) {
     showErrors([`サムネイル画像は ${formatBytes(maxThumb)} 以下にしてください。`]);
     return;
+  }
+  // サムネイルを選んでいなければ、プレビューの最初の角度から自動で作る（テクスチャ付きできれいに写る）
+  if (!thumb && !capturedBlob && previewReady && viewer) {
+    try {
+      capturedBlob = await viewer.capture(800, 600);
+    } catch {
+      // 作れなくても投稿は続ける（サーバー側でも自動作成する）
+    }
   }
   const data = new FormData(form);
   if (capturedBlob) data.set('thumbnail', capturedBlob, 'thumbnail.png');

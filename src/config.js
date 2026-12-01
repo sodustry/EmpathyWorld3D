@@ -66,6 +66,10 @@ export function loadConfig(overrides = {}) {
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
 
+    // サムネイルなしで投稿されたモデルに、サーバー側でサムネイルを自動作成する
+    autoThumbnails: env.AUTO_THUMBNAILS !== '0',
+    thumbnailTimeoutMs: int(env.THUMBNAIL_TIMEOUT_SEC, 60) * 1000,
+
     // メール内のリンクに使う公開 URL。リクエストの Host ヘッダーは信用しない。
     baseUrl: (env.BASE_URL ?? `http://localhost:${int(env.PORT, 3000)}`).replace(/\/+$/, ''),
     mailFrom: env.MAIL_FROM ?? `FreeWorld3D <no-reply@example.com>`,

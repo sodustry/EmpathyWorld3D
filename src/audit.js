@@ -29,6 +29,7 @@ export const AUDIT_LABELS = {
   'model.update': 'モデル編集',
   'model.visibility': '公開状態の変更',
   'model.license_change': '利用条件の変更',
+  'model.thumbnail': 'サムネイルの差し替え',
   'model.delete': 'モデル削除',
   'report.create': '通報',
   'admin.model_hide': '運営: 公開停止',

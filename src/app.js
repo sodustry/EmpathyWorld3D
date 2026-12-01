@@ -9,6 +9,7 @@ import { CATEGORIES, FORMATS, LICENSES, REPORT_REASONS, getCategory, getFormat, 
 import { getSetting, openDatabase } from './db.js';
 import { formatBytes } from './files.js';
 import { createMailer } from './mailer.js';
+import { ThumbnailQueue } from './thumbnails.js';
 import { cleanupExpiredTokens } from './tokens.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
@@ -37,6 +38,12 @@ export function createApp(config) {
   app.locals.config = config;
   app.locals.db = db;
   app.locals.mailer = createMailer(config);
+  app.locals.thumbnails = new ThumbnailQueue({ db, config, log: config.env === 'test' ? () => {} : console.log });
+  if (config.autoThumbnails) {
+    // 起動時に、サムネイルのない既存モデルの分も作る（裏で 1 件ずつ）
+    const pending = app.locals.thumbnails.backfill();
+    if (pending && config.env !== 'test') console.log(`サムネイルのないモデル ${pending} 件の自動作成を始めます。`);
+  }
   app.set('view engine', 'ejs');
   app.set('views', path.join(config.root, 'views'));
   app.disable('x-powered-by');

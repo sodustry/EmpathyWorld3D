@@ -18,7 +18,9 @@
          data-src="/models/<%= model.id %>/file"
          data-format="<%= model.file_format %>"
          data-preview="<%= format && format.preview && model.stored_name ? '1' : '0' %>"
-         data-poster="/models/<%= model.id %>/thumbnail">
+         data-poster="/models/<%= model.id %>/thumbnail"
+         data-owner="<%= isOwner && model.moderation === 'ok' ? '1' : '0' %>"
+         data-thumbnail-endpoint="/models/<%= model.id %>/thumbnail">
       <img class="viewer-poster" src="/models/<%= model.id %>/thumbnail" alt="<%= model.title %> のサムネイル">
       <div class="viewer-overlay">
         <% if (format && format.preview && model.stored_name) { %>
@@ -31,6 +33,10 @@
       <div class="viewer-status" hidden></div>
     </div>
     <p class="muted small viewer-help" hidden>ドラッグで回転・ホイール/ピンチで拡大縮小・右ドラッグで移動</p>
+    <div class="thumb-tools" id="thumb-tools" hidden>
+      <button class="btn btn-ghost btn-sm" type="button" id="set-thumbnail">この角度をサムネイルにする</button>
+      <span class="small muted" id="set-thumbnail-status" aria-live="polite"></span>
+    </div>
 
     <h1 class="model-title"><%= model.title %></h1>
     <p class="model-meta">

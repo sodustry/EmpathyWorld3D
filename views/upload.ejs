@@ -29,7 +29,7 @@
     <div class="field">
       <label for="thumbnail">サムネイル画像（任意）</label>
       <input id="thumbnail" type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp" aria-describedby="thumb-help">
-      <p class="help" id="thumb-help">PNG / JPEG / WebP、<%= formatBytes(limits.maxThumbnailBytes) %> まで。プレビューから作成した場合はそちらが使われます。</p>
+      <p class="help" id="thumb-help">PNG / JPEG / WebP、<%= formatBytes(limits.maxThumbnailBytes) %> まで。プレビューから作成した場合はそちらが使われます。何も選ばなければ、プレビューの角度から自動で作成します。</p>
     </div>
   </section>
 

@@ -17,6 +17,7 @@ export async function startServer(overrides = {}) {
     rateLimit: false,
     dbKey: 'test-key-0123456789abcdef0123456789abcdef',
     mailTransport,
+    autoThumbnails: false, // サムネイルの自動作成は、それを確かめるテストでだけ有効にする
     ...overrides,
   });
   config.dbPath = path.join(dataDir, 'test.db');
@@ -35,6 +36,8 @@ export async function startServer(overrides = {}) {
     mails,
     client: () => new Client(base, mails),
     async close() {
+      app.locals.thumbnails.stop();
+      await app.locals.thumbnails.idle();
       await new Promise((r) => server.close(r));
       app.locals.db.close();
       fs.rmSync(dataDir, { recursive: true, force: true });

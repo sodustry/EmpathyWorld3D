@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS models (
   file_format     TEXT NOT NULL,
   file_size       INTEGER NOT NULL,
   thumbnail_name  TEXT,
+  thumbnail_auto  INTEGER NOT NULL DEFAULT 0,
+  thumbnail_failed_at TEXT,
   visibility      TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('public', 'private')),
   moderation      TEXT NOT NULL DEFAULT 'ok' CHECK (moderation IN ('ok', 'hidden')),
   moderation_note TEXT NOT NULL DEFAULT '',
@@ -192,6 +194,12 @@ function migrateBeforeSchema(db) {
   if (!columns.includes('notify_reports')) {
     // 運営者が通報通知メールを受け取るか（既定は受け取る）
     db.exec('ALTER TABLE users ADD COLUMN notify_reports INTEGER NOT NULL DEFAULT 1');
+  }
+  const modelColumns = db.prepare('PRAGMA table_info(models)').all().map((c) => c.name);
+  if (modelColumns.length && !modelColumns.includes('thumbnail_auto')) {
+    // サムネイルの自動作成: 自動で作ったものか / 作れなかった日時
+    db.exec('ALTER TABLE models ADD COLUMN thumbnail_auto INTEGER NOT NULL DEFAULT 0');
+    db.exec('ALTER TABLE models ADD COLUMN thumbnail_failed_at TEXT');
   }
   migrateEmailTokens(db);
 }

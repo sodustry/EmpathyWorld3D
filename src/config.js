@@ -54,6 +54,11 @@ export function loadConfig(overrides = {}) {
     // メール内のリンクに使う公開 URL。リクエストの Host ヘッダーは信用しない。
     baseUrl: (env.BASE_URL ?? `http://localhost:${int(env.PORT, 3000)}`).replace(/\/+$/, ''),
     mailFrom: env.MAIL_FROM ?? `FreeWorld3D <no-reply@example.com>`,
+    // 通報の通知を運営者アカウント以外にも送る宛先（共有の受付アドレスなど。カンマ区切り）
+    adminNotifyEmails: (env.ADMIN_NOTIFY_EMAIL ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)),
     smtp: {
       host: env.SMTP_HOST ?? '',
       port: int(env.SMTP_PORT, 587),

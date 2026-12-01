@@ -78,6 +78,19 @@ export default function userRoutes() {
 
   router.get('/settings', requireLogin, (req, res) => renderSettings(req, res));
 
+  // ---- 運営者: 通報通知メールの受け取り ----
+  router.post('/settings/notifications', requireLogin, (req, res) => {
+    const { db } = req.app.locals;
+    if (req.user.role !== 'admin') {
+      return res.status(403).render('error', { title: 'アクセスできません', message: 'この設定は運営者のみ利用できます。' });
+    }
+    const on = req.body.notify_reports === 'on' ? 1 : 0;
+    db.prepare('UPDATE users SET notify_reports = ? WHERE id = ?').run(on, req.user.id);
+    audit(db, req, { action: 'user.notify_setting', targetType: 'user', targetId: req.user.id, detail: { notify_reports: on } });
+    res.flash('success', on ? '通報の通知メールを受け取るようにしました。' : '通報の通知メールを止めました。');
+    res.redirect('/settings#notifications');
+  });
+
   // ---- メールアドレスの変更 ----
   // 新しいアドレスに確認リンクを送り、開かれた時点で切り替える。古いアドレスにも通知する。
   const emailLimiter = makeLimiter({

@@ -82,6 +82,33 @@ export function emailChangedMail(config, { to, name, newEmail }) {
   };
 }
 
+/** 運営者向け: 新しい通報の知らせ。通報者の連絡先などの個人情報はメールに載せない。 */
+export function reportNotificationMail(config, { to, report, reasonName, model, reporterName, urgent }) {
+  const details = report.details ? report.details.slice(0, 500) + (report.details.length > 500 ? '…' : '') : '（なし）';
+  return {
+    to,
+    subject: `【${config.siteName}】${urgent ? '【至急】' : ''}新しい通報: ${model.title}`,
+    text: [
+      '運営者の皆さま',
+      '',
+      '新しい通報が届きました。運営画面で内容を確認し、対応してください。',
+      '',
+      `対象モデル: ${model.title}（#${model.id}）`,
+      `投稿者: ${model.author_name}`,
+      `理由: ${reasonName}`,
+      `通報者: ${reporterName}${report.contact ? '（連絡先の入力あり。運営画面で確認できます）' : ''}`,
+      '補足:',
+      details,
+      '',
+      `通報を確認する: ${config.baseUrl}/admin/reports/${report.id}`,
+      `モデルを見る: ${config.baseUrl}/models/${model.id}`,
+      '',
+      '同じモデルへの通報が1時間以内に続いた場合、2件目以降の通知は省略します。',
+      'このメールの受け取りは「アカウント設定」で止められます。',
+    ].join('\n'),
+  };
+}
+
 /** 古いアドレス宛ての通知では、新しいアドレスを一部伏せて表示する。 */
 export function maskEmail(email) {
   const [local, domain = ''] = String(email).split('@');

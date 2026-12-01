@@ -20,6 +20,7 @@ import {
   updateModel,
   userStorageUsed,
 } from '../models.js';
+import { notifyNewReport } from '../notify.js';
 import { makeLimiter } from './auth.js';
 
 const THUMB_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
@@ -455,9 +456,14 @@ export default function modelRoutes() {
     const result = db
       .prepare('INSERT INTO reports (model_id, reporter_id, reason, details, contact) VALUES (?, ?, ?, ?, ?)')
       .run(model.id, req.user?.id ?? null, reason.id, details, contact);
-    audit(db, req, { action: 'report.create', targetType: 'report', targetId: Number(result.lastInsertRowid), detail: { model: model.id, reason: reason.id } });
+    const reportId = Number(result.lastInsertRowid);
+    audit(db, req, { action: 'report.create', targetType: 'report', targetId: reportId, detail: { model: model.id, reason: reason.id } });
     res.flash('success', '通報を受け付けました。運営が内容を確認し、必要に応じて対応します。ご協力ありがとうございます。');
     res.redirect(`/models/${model.id}`);
+    // 運営者へのメール通知は、通報した人を待たせないよう応答の後で送る
+    notifyNewReport(req.app.locals, reportId).catch((err) => {
+      if (req.app.locals.config.env !== 'test') console.error('通報通知に失敗しました', err);
+    });
   });
 
   return router;

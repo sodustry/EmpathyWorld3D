@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
   status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'restricted', 'suspended')),
   status_reason TEXT NOT NULL DEFAULT '',
   email_verified_at TEXT,
+  notify_reports INTEGER NOT NULL DEFAULT 1,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -187,6 +188,10 @@ function migrateBeforeSchema(db) {
     // メール確認機能の導入前に登録済みのアカウントは確認済みとして扱う
     const since = columns.includes('created_at') ? 'created_at' : "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
     db.exec(`UPDATE users SET email_verified_at = ${since} WHERE email_verified_at IS NULL`);
+  }
+  if (!columns.includes('notify_reports')) {
+    // 運営者が通報通知メールを受け取るか（既定は受け取る）
+    db.exec('ALTER TABLE users ADD COLUMN notify_reports INTEGER NOT NULL DEFAULT 1');
   }
   migrateEmailTokens(db);
 }

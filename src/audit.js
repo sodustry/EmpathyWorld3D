@@ -21,6 +21,7 @@ export const AUDIT_LABELS = {
   'user.email_change_requested': 'メールアドレス変更の申請',
   'user.email_change_cancelled': 'メールアドレス変更の取り消し',
   'user.email_change': 'メールアドレス変更',
+  'user.notify_setting': '通報通知の設定変更',
   'user.profile_update': 'プロフィール更新',
   'user.password_change': 'パスワード変更',
   'user.delete': 'アカウント削除',

@@ -1,5 +1,7 @@
 # FreeWorld3D
 
+[![CI](https://github.com/sodustry/FreeWorld3D-/actions/workflows/ci.yml/badge.svg)](https://github.com/sodustry/FreeWorld3D-/actions/workflows/ci.yml)
+
 ユーザーが3Dモデルを無料で公開・共有し、公開モデルを誰でも無料でダウンロードして利用できる Web サービスです。
 仕様は [要件定義書.md](要件定義書.md) を参照してください。
 
@@ -23,7 +25,7 @@
 
 ## 技術構成
 
-- Node.js 20 以上（開発は 24）/ Express 5 / EJS（サーバー描画）
+- Node.js 22 以上（開発は 24）/ Express 5 / EJS（サーバー描画）
 - データベース: 暗号化 SQLite（`better-sqlite3-multiple-ciphers`。ChaCha20-Poly1305 でファイル全体を暗号化）
 - 3D プレビュー: three.js
 - ウイルス検査: 組み込み検査（実行ファイル・スクリプトの混入、EICAR、ZIP の危険なファイル・パス・展開サイズ）＋ ClamAV（`CLAMD_HOST` を設定した場合）
@@ -38,6 +40,13 @@ npm test           # 受け入れ基準の結合テスト
 ```
 
 開発用デモアカウント（`seed:dev` で作成。本番では使わないこと）は `scripts/seed-dev.js` の先頭に記載しています。
+
+### 自動テスト（CI）
+
+GitHub Actions（`.github/workflows/ci.yml`）で、`main` へのプッシュとプルリクエストのたびに次を自動実行します。結果は GitHub の「Actions」タブと、README 上部のバッジで確認できます。
+
+- Node.js 22 と 24 でのテスト（`npm test`）
+- Docker イメージのビルドと、本番設定での起動確認（`/healthz` の応答と、HTTP から HTTPS への転送）
 
 ### データベースの暗号化と鍵の管理
 

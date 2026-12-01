@@ -9,6 +9,8 @@ import { CATEGORIES, FORMATS, LICENSES, REPORT_REASONS, getCategory, getFormat, 
 import { getSetting, openDatabase } from './db.js';
 import { formatBytes } from './files.js';
 import { createMailer } from './mailer.js';
+import { Monitor } from './monitor.js';
+import { makeLimiter } from './routes/auth.js';
 import { ThumbnailQueue } from './thumbnails.js';
 import { cleanupExpiredTokens } from './tokens.js';
 import adminRoutes from './routes/admin.js';
@@ -39,6 +41,9 @@ export function createApp(config) {
   app.locals.config = config;
   app.locals.db = db;
   app.locals.mailer = createMailer(config);
+  const monitor = new Monitor({ db, config, mailer: app.locals.mailer });
+  app.locals.monitor = monitor;
+  monitor.start();
   app.locals.thumbnails = new ThumbnailQueue({ db, config, log: config.env === 'test' ? () => {} : console.log });
   if (config.autoThumbnails) {
     // 起動時に、サムネイルのない既存モデルの分も作る（裏で 1 件ずつ）
@@ -51,7 +56,21 @@ export function createApp(config) {
   if (config.trustProxy) app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
 
   // 死活監視はコンテナ内から HTTP で叩くため、HTTPS リダイレクトより前に置く
-  app.get('/healthz', (req, res) => res.json({ ok: true }));
+  // 外部の監視サービス（UptimeRobot など）やコンテナの死活監視が叩く。DB と空き容量も確かめる
+  app.get('/healthz', (req, res) => {
+    let dbOk = false;
+    try {
+      dbOk = db.prepare('SELECT 1 AS ok').get().ok === 1;
+    } catch {
+      dbOk = false;
+    }
+    const disk = monitor.disk();
+    const diskOk = !disk || disk.freePercent >= 1;
+    const ok = dbOk && diskOk;
+    res.set('Cache-Control', 'no-store');
+    res.status(ok ? 200 : 503).json({ ok, db: dbOk, disk: diskOk });
+  });
+  app.use(monitor.middleware());
 
   // 本番では HTTP のリクエストを HTTPS（BASE_URL）へ転送する。
   // req.secure はリバースプロキシの X-Forwarded-Proto を信頼して判定する（TRUST_PROXY）。
@@ -147,6 +166,22 @@ export function createApp(config) {
     });
   });
 
+  // ブラウザーで起きたエラー（3D プレビューの失敗など）の報告を受け取る。ログイン不要・記録のみ
+  const clientErrorLimiter = makeLimiter({ windowMs: 10 * 60_000, limit: 20, message: 'too many reports' });
+  app.post('/errors/client', clientErrorLimiter, express.json({ limit: '16kb' }), (req, res) => {
+    const b = req.body ?? {};
+    const message = String(b.message ?? '').slice(0, 500);
+    if (message) {
+      const err = new Error(message);
+      err.stack = `${message}\n${String(b.stack ?? '').slice(0, 3000)}`;
+      monitor.recordError(err, { source: 'client', path: String(b.page ?? '').slice(0, 300) });
+    }
+    res.status(204).end();
+  });
+  // 壊れた・大きすぎる報告はサーバーのエラーとして扱わず、静かに断る
+  // eslint-disable-next-line no-unused-vars
+  app.use('/errors/client', (err, req, res, next) => res.status(err.status ?? 400).end());
+
   app.use(csrfProtection);
 
   app.use(pageRoutes());
@@ -155,6 +190,13 @@ export function createApp(config) {
   app.use(modelRoutes());
   app.use(userRoutes());
   app.use('/admin', adminRoutes());
+
+  if (config.env === 'test') {
+    // テストでサーバーエラーを起こすための入口（本番では作らない）
+    app.get('/__test/error', () => {
+      throw new Error('テスト用のエラー');
+    });
+  }
 
   app.use((req, res) => {
     res.status(404).render('error', {
@@ -166,6 +208,7 @@ export function createApp(config) {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (config.env !== 'test') console.error(err);
+    monitor.recordError(err, { source: 'server', path: `${req.method} ${req.path}` });
     if (res.headersSent) return;
     res.status(500).render('error', {
       title: 'エラーが発生しました',

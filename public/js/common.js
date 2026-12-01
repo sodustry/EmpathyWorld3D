@@ -30,3 +30,25 @@ document.addEventListener('click', async (e) => {
     btn.textContent = 'コピーできませんでした。手で書き写してください';
   }
 });
+// このサイトのスクリプトで起きたエラーを運営に知らせる（個人情報は送らない。1ページ 5 件まで）
+(() => {
+  let sent = 0;
+  const report = (message, stack) => {
+    if (sent >= 5 || !message || !navigator.sendBeacon) return;
+    sent++;
+    const body = JSON.stringify({ message: String(message).slice(0, 500), stack: String(stack ?? '').slice(0, 3000), page: location.pathname });
+    navigator.sendBeacon('/errors/client', new Blob([body], { type: 'application/json' }));
+  };
+  // 画面側で捕まえたエラー（3D プレビューの失敗など）も送れるようにする
+  window.ew3dReportError = (err, context = '') => report(`${context}${err?.message ?? err}`, err?.stack);
+  window.addEventListener('error', (e) => {
+    // 拡張機能や外部のスクリプトのエラーは無視する
+    if (!e.filename || !e.filename.startsWith(location.origin) || e.message === 'Script error.') return;
+    report(e.message, e.error?.stack ?? `${e.filename}:${e.lineno}:${e.colno}`);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e.reason;
+    if (r?.stack && !String(r.stack).includes(location.origin)) return;
+    report(r?.message ?? String(r), r?.stack);
+  });
+})();

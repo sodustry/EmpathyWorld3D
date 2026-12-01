@@ -1,0 +1,43 @@
+<%- include('../partials/head') %>
+<h1>エラー</h1>
+<%- include('_nav') %>
+<div class="result-head">
+  <p class="small muted">同じエラーは1行にまとめ、起きた回数を数えています。原因を直したら「解決済みにする」を押してください。また起きたら、もう一度お知らせします。</p>
+  <div class="tabs">
+    <a class="chip<%= show === 'open' ? ' active' : '' %>" href="/admin/errors">未解決</a>
+    <a class="chip<%= show === 'resolved' ? ' active' : '' %>" href="/admin/errors?show=resolved">解決済み</a>
+  </div>
+</div>
+<% if (errors.length === 0) { %>
+  <p class="empty"><%= show === 'open' ? '未解決のエラーはありません。' : '解決済みのエラーはありません。' %></p>
+<% } else { %>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>内容</th><th>種類</th><th>回数</th><th>最後に発生</th><th>初めて発生</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+  <tbody>
+  <% errors.forEach((e) => { %>
+    <tr>
+      <td>
+        <strong><%= e.message %></strong>
+        <% if (e.path) { %><br><span class="small muted"><%= e.path %></span><% } %>
+        <% if (e.stack) { %><details class="small"><summary>詳細（スタックトレース）</summary><pre class="stack"><%= e.stack %></pre></details><% } %>
+      </td>
+      <td class="small"><%= { server: 'サーバー', client: 'ブラウザー', job: '裏の処理' }[e.source] %></td>
+      <td><%= e.count %></td>
+      <td class="small"><%= formatDate(e.last_seen) %></td>
+      <td class="small"><%= formatDate(e.first_seen) %></td>
+      <td>
+        <% if (!e.resolved_at) { %>
+        <form action="/admin/errors/<%= e.id %>/resolve" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-ghost btn-sm" type="submit">解決済みにする</button>
+        </form>
+        <% } else { %><span class="small muted"><%= formatDate(e.resolved_at) %> 解決</span><% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

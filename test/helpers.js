@@ -18,7 +18,8 @@ export async function startServer(overrides = {}) {
     dbKey: 'test-key-0123456789abcdef0123456789abcdef',
     mailTransport,
     autoThumbnails: false, // サムネイルの自動作成は、それを確かめるテストでだけ有効にする
-    requireAdmin2fa: false, // 運営者の2段階認証の必須化は、それを確かめるテストでだけ有効にする
+    requireAdmin2fa: false,
+    monitorIntervalMs: 0, // 定期点検はテストでは動かさない // 運営者の2段階認証の必須化は、それを確かめるテストでだけ有効にする
     ...overrides,
   });
   config.dbPath = path.join(dataDir, 'test.db');
@@ -38,6 +39,7 @@ export async function startServer(overrides = {}) {
     client: () => new Client(base, mails),
     async close() {
       app.locals.thumbnails.stop();
+      app.locals.monitor.stop();
       await app.locals.thumbnails.idle();
       await new Promise((r) => server.close(r));
       app.locals.db.close();

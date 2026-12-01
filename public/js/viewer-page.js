@@ -28,6 +28,7 @@ startBtn?.addEventListener('click', async () => {
     if (root.dataset.owner === '1') enableThumbnailButton(viewer);
   } catch (err) {
     console.error(err);
+    window.ew3dReportError?.(err, `3Dプレビュー（${root.dataset.format}）: `);
     showStatus('このモデルはプレビューを表示できませんでした。ファイルはダウンロードしてお使いのソフトで開けます。');
   }
 });

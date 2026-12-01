@@ -66,6 +66,11 @@ export function loadConfig(overrides = {}) {
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
 
+    // 監視: 自動点検の間隔（0 で止める）、通知先の Webhook（Slack / Discord など。任意）
+    monitorIntervalMs: int(env.MONITOR_INTERVAL_SEC, 300) * 1000,
+    alertWebhookUrl: env.ALERT_WEBHOOK_URL ?? '',
+    diskWarnPercent: int(env.DISK_WARN_PERCENT, 10), // 空き容量がこの割合を下回ったら知らせる
+
     // 運営者は 2段階認証を設定しないと運営メニューを使えない（0 で無効。開発時の確認用）
     requireAdmin2fa: env.ADMIN_REQUIRE_2FA !== '0',
 

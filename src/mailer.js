@@ -109,6 +109,15 @@ export function reportNotificationMail(config, { to, report, reasonName, model, 
   };
 }
 
+/** 運営者向け: 監視の通知（エラー・空き容量・エラー率など）。 */
+export function alertMail(config, { to, subject, lines }) {
+  return {
+    to,
+    subject: `【${config.siteName}】【監視】${subject}`,
+    text: ['運営者の皆さま', '', ...lines, '', `運営画面: ${config.baseUrl}/admin/status`].join('\n'),
+  };
+}
+
 /** 運営者向け: 定期バックアップの失敗。 */
 export function backupFailedMail(config, { to, message, at }) {
   return {

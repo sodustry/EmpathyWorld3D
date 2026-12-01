@@ -137,6 +137,21 @@ CREATE TABLE IF NOT EXISTS login_challenges (
   expires_at TEXT NOT NULL
 );
 
+-- エラーの記録（同じエラーは 1 行にまとめて回数を数える）
+CREATE TABLE IF NOT EXISTS error_logs (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  fingerprint TEXT NOT NULL UNIQUE,
+  source      TEXT NOT NULL CHECK (source IN ('server', 'client', 'job')),
+  message     TEXT NOT NULL,
+  stack       TEXT NOT NULL DEFAULT '',
+  path        TEXT NOT NULL DEFAULT '',
+  count       INTEGER NOT NULL DEFAULT 1,
+  first_seen  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  last_seen   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_error_logs_last ON error_logs(resolved_at, last_seen);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

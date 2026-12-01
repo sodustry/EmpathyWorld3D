@@ -249,3 +249,6 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 .secret-key { display: inline-block; font-size: 1rem; letter-spacing: 0.08em; background: var(--bg); padding: 6px 10px; border-radius: 6px; }
 .recovery-codes { columns: 2; font-size: 1.05rem; padding-left: 24px; }
 .recovery-codes li { margin: 4px 0; }
+.stat-warn { border-color: #efc2c2; background: #fdf0f0; }
+.stat-num small { font-size: 0.9rem; font-weight: 400; margin-left: 2px; }
+.stack { white-space: pre-wrap; word-break: break-all; font-size: 0.75rem; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 300px; overflow: auto; }

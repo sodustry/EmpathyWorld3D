@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<h1>稼働状況</h1>
+<%- include('_nav') %>
+<%
+  const r = snap.requests;
+  const d = snap.disk;
+  const up = snap.uptimeSeconds;
+  const uptime = up >= 86400 ? `${Math.floor(up / 86400)}日 ${Math.floor((up % 86400) / 3600)}時間` : up >= 3600 ? `${Math.floor(up / 3600)}時間 ${Math.floor((up % 3600) / 60)}分` : `${Math.floor(up / 60)}分`;
+  const diskWarn = d && d.freePercent < 10;
+  const errorWarn = r.requests >= 20 && r.errorRate >= 0.05;
+  const backupWarn = snap.backup.hoursSinceSuccess === null || snap.backup.hoursSinceSuccess > 36;
+%>
+<div class="stats">
+  <div class="stat<%= errorWarn ? ' stat-warn' : '' %>"><span class="stat-num"><%= (r.errorRate * 100).toFixed(1) %>%</span><span class="stat-label">エラー率（直近1時間・<%= r.errors %>/<%= r.requests %>件）</span></div>
+  <div class="stat"><span class="stat-num"><%= r.p95 %><small>ms</small></span><span class="stat-label">応答時間（95%がこれ以内）</span></div>
+  <div class="stat<%= snap.openErrors ? ' stat-warn' : '' %>"><span class="stat-num"><%= snap.openErrors %></span><span class="stat-label"><a href="/admin/errors">未解決のエラー</a></span></div>
+  <div class="stat<%= diskWarn ? ' stat-warn' : '' %>"><span class="stat-num"><%= d ? d.freePercent.toFixed(0) + '%' : '—' %></span><span class="stat-label">保存領域の空き<%= d ? `（${formatBytes(d.free)}）` : '' %></span></div>
+</div>
+
+<section class="panel">
+  <h2>サーバー</h2>
+  <dl class="file-info">
+    <dt>連続稼働時間</dt><dd><%= uptime %>（最後に起動してから）</dd>
+    <dt>リクエスト</dt><dd>直近1時間 <%= r.requests %> 件・直近5分 <%= r.lastFiveMinutes %> 件 · 応答時間の中央値 <%= r.p50 %>ms</dd>
+    <dt>メモリ使用量</dt><dd><%= formatBytes(snap.memory.rss) %></dd>
+    <dt>データベース</dt><dd><%= formatBytes(snap.dbSize) %></dd>
+    <dt>保存領域</dt><dd><%= d ? `${formatBytes(d.total - d.free)} 使用 / 全体 ${formatBytes(d.total)}` : '取得できません' %></dd>
+    <dt>サムネイル作成待ち</dt><dd><%= thumbnailQueue %> 件</dd>
+    <dt>Node.js</dt><dd><%= snap.node %></dd>
+  </dl>
+</section>
+
+<section class="panel<%= backupWarn ? ' backup-warn' : '' %>">
+  <h2>バックアップ</h2>
+  <% if (snap.backup.lastSuccess) { %>
+    <p class="small">最後に成功: <strong><%= formatDate(snap.backup.lastSuccess.at) %></strong>（<%= snap.backup.hoursSinceSuccess.toFixed(1) %> 時間前）· 外部保存: <%= snap.backup.lastSuccess.remote || '未設定' %></p>
+  <% } else { %>
+    <p class="small">まだ一度も成功していません。</p>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>監視のしくみ</h2>
+  <ul class="small">
+    <li>サーバーのエラーは記録し、<strong>初めてのエラー</strong>（または解決済みにした後の再発）を運営者にメールで知らせます。同じエラーの通知は1時間に1回までです。</li>
+    <li>5分ごとに自動で点検し、<strong>保存領域の空きが少ない・エラー率が高い（5%以上）・バックアップが36時間以上取れていない</strong>ときに知らせます（同じ内容は6時間に1回まで）。</li>
+    <li>通知の送り先: 運営者アカウント全員と、共有の通知先（<code>ADMIN_NOTIFY_EMAIL</code>）<%= webhook ? '・チャット（Webhook）' : '' %>。<% if (!webhook) { %>Slack や Discord にも送るには <code>ALERT_WEBHOOK_URL</code> を設定します。<% } %></li>
+    <li>サーバーそのものが止まった場合は、このサイトからは知らせられません。外部の監視サービス（UptimeRobot など）に <code>/healthz</code> を登録してください（README 参照）。</li>
+  </ul>
+</section>
+<%- include('../partials/foot') %>

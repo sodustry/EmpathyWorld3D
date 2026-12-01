@@ -24,6 +24,7 @@ x-app-env: &app-env
   MAIL_FROM: ${MAIL_FROM:-EmpathyWorld3D <no-reply@example.com>}
   CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
   ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
 
 services:
   caddy:

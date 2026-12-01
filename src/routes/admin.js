@@ -219,6 +219,36 @@ export default function adminRoutes() {
     res.redirect('/admin/users');
   });
 
+  // ---- 稼働状況・エラー（監視） ----
+  router.get('/status', (req, res) => {
+    const { monitor, thumbnails } = req.app.locals;
+    res.render('admin/status', {
+      title: '運営: 稼働状況',
+      snap: monitor.snapshot(),
+      thumbnailQueue: thumbnails.queue.length + (thumbnails.running ? 1 : 0),
+      webhook: Boolean(req.app.locals.config.alertWebhookUrl),
+    });
+  });
+
+  router.get('/errors', (req, res) => {
+    const { db } = req.app.locals;
+    const show = req.query.show === 'resolved' ? 'resolved' : 'open';
+    const errors = db
+      .prepare(
+        `SELECT * FROM error_logs WHERE resolved_at IS ${show === 'open' ? 'NULL' : 'NOT NULL'}
+         ORDER BY last_seen DESC LIMIT 200`,
+      )
+      .all();
+    res.render('admin/errors', { title: '運営: エラー', errors, show });
+  });
+
+  router.post('/errors/:id/resolve', (req, res) => {
+    const { db } = req.app.locals;
+    db.prepare("UPDATE error_logs SET resolved_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(id(req.params.id));
+    res.flash('success', '解決済みにしました。同じエラーがまた起きたら、もう一度お知らせします。');
+    res.redirect('/admin/errors');
+  });
+
   // ---- 監査ログ ----
   router.get('/audit', (req, res) => {
     const { db } = req.app.locals;

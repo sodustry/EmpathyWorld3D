@@ -2,5 +2,7 @@
   <a href="/admin" class="<%= path === '/admin' || path.startsWith('/admin/reports') ? 'active' : '' %>">通報</a>
   <a href="/admin/models" class="<%= path.startsWith('/admin/models') ? 'active' : '' %>">モデル管理</a>
   <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'active' : '' %>">ユーザー管理</a>
+  <a href="/admin/status" class="<%= path.startsWith('/admin/status') ? 'active' : '' %>">稼働状況</a>
+  <a href="/admin/errors" class="<%= path.startsWith('/admin/errors') ? 'active' : '' %>">エラー</a>
   <a href="/admin/audit" class="<%= path.startsWith('/admin/audit') ? 'active' : '' %>">監査ログ</a>
 </nav>

@@ -88,6 +88,7 @@ modelInput.addEventListener('change', async () => {
     previewReady = true;
   } catch (err) {
     console.error(err);
+    window.ew3dReportError?.(err, `投稿画面のプレビュー（${ext}）: `);
     viewerMessage('このファイルはプレビューを表示できませんでした。形式が正しいか確認してください（投稿時にもサーバーで検査します）。');
   }
 });

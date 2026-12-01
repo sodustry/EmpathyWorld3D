@@ -1,0 +1,44 @@
+<%- include('partials/head') %>
+<div class="result-head">
+  <h1>マイモデル</h1>
+  <a class="btn btn-primary" href="/upload">新しく投稿する</a>
+</div>
+<p class="muted small">保存容量: <%= formatBytes(used) %> / <%= formatBytes(quota) %> 使用中</p>
+<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="<%= quota %>" aria-valuenow="<%= used %>" aria-label="保存容量の使用量"><span style="width: <%= Math.min(100, used / quota * 100).toFixed(1) %>%"></span></div>
+<% if (models.length === 0) { %>
+  <div class="empty"><p>まだモデルを投稿していません。</p><p><a class="btn btn-primary" href="/upload">最初のモデルを投稿する</a></p></div>
+<% } else { %>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>モデル</th><th>状態</th><th>利用条件</th><th>DL</th><th>更新</th><th><span class="visually-hidden">操作</span></th></tr></thead>
+  <tbody>
+  <% models.forEach((m) => { %>
+    <tr>
+      <td><a href="/models/<%= m.id %>"><%= m.title %></a><br><span class="small muted"><%= m.file_format.toUpperCase() %> · <%= formatBytes(m.file_size) %></span></td>
+      <td>
+        <% if (m.moderation === 'hidden') { %><span class="status status-bad">公開停止中</span>
+        <% } else if (m.visibility === 'public') { %><span class="status status-ok">公開</span>
+        <% } else { %><span class="status">非公開</span><% } %>
+        <% if (m.openReports > 0) { %><br><span class="small muted">確認中の通報あり</span><% } %>
+      </td>
+      <td class="small"><%= m.license %></td>
+      <td><%= m.download_count %></td>
+      <td class="small"><%= formatDate(m.updated_at) %></td>
+      <td class="actions">
+        <a class="btn btn-ghost btn-sm" href="/models/<%= m.id %>/edit">編集</a>
+        <% if (m.moderation === 'ok') { %>
+        <form action="/models/<%= m.id %>/visibility" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="/me/models">
+          <input type="hidden" name="visibility" value="<%= m.visibility === 'public' ? 'private' : 'public' %>">
+          <button class="btn btn-ghost btn-sm" type="submit"><%= m.visibility === 'public' ? '非公開に' : '公開' %></button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('partials/foot') %>

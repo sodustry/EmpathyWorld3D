@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<h1>お知らせ</h1>
+<p class="muted small">運営からの連絡が届きます。内容に心当たりがない場合や異議がある場合は <a href="/help#contact">お問い合わせ</a> ください。</p>
+<% if (messages.length === 0) { %>
+  <p class="empty">お知らせはありません。</p>
+<% } else { %>
+  <% messages.forEach((m) => { %>
+    <article class="panel message<%= m.read_at ? '' : ' unread' %>">
+      <h2><%= m.subject %></h2>
+      <p class="small muted"><%= formatDate(m.created_at) %> · <%= m.sender_name ? '運営' : 'システム' %></p>
+      <div class="description"><%= m.body %></div>
+    </article>
+  <% }) %>
+<% } %>
+<%- include('partials/foot') %>

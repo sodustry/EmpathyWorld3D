@@ -1,0 +1,152 @@
+<%- include('partials/head') %>
+<% const cat = getCategory(model.category); %>
+<% if (model.deleted_at) { %>
+  <div class="flash flash-error" role="alert">このモデルは削除済みです（<%= formatDate(model.deleted_at) %>）。運営者のみ表示しています。</div>
+<% } else if (model.moderation === 'hidden') { %>
+  <div class="flash flash-error" role="alert">
+    このモデルは運営により公開停止されています。一覧・検索には表示されず、ダウンロードもできません。
+    <% if (model.moderation_note && (isOwner || (currentUser && currentUser.role === 'admin'))) { %><br>理由: <%= model.moderation_note %><% } %>
+    <% if (isOwner) { %><br>詳しくは<a href="/me/messages">お知らせ</a>を確認するか、<a href="/help">ヘルプ</a>からお問い合わせください。<% } %>
+  </div>
+<% } else if (model.visibility === 'private') { %>
+  <div class="flash flash-info" role="status">このモデルは<strong>非公開</strong>です。あなた以外には表示されません。</div>
+<% } %>
+
+<div class="model-layout">
+  <section class="model-main">
+    <div class="viewer" id="viewer"
+         data-src="/models/<%= model.id %>/file"
+         data-format="<%= model.file_format %>"
+         data-preview="<%= format && format.preview && model.stored_name ? '1' : '0' %>"
+         data-poster="/models/<%= model.id %>/thumbnail">
+      <img class="viewer-poster" src="/models/<%= model.id %>/thumbnail" alt="<%= model.title %> のサムネイル">
+      <div class="viewer-overlay">
+        <% if (format && format.preview && model.stored_name) { %>
+          <button class="btn btn-primary" type="button" id="viewer-start">3Dプレビューを表示</button>
+          <p class="muted small"><%= formatBytes(model.file_size) %> を読み込みます</p>
+        <% } else { %>
+          <p class="viewer-unsupported">この形式（<%= model.file_format.toUpperCase() %>）はブラウザー上でのプレビューに対応していません。<br>ダウンロードしてお使いのソフトで開いてください。</p>
+        <% } %>
+      </div>
+      <div class="viewer-status" hidden></div>
+    </div>
+    <p class="muted small viewer-help" hidden>ドラッグで回転・ホイール/ピンチで拡大縮小・右ドラッグで移動</p>
+
+    <h1 class="model-title"><%= model.title %></h1>
+    <p class="model-meta">
+      作者: <a href="/users/<%= model.user_id %>"><strong><%= model.author_name %></strong></a>
+      <% if (cat) { %> · カテゴリ: <a href="/?category=<%= cat.id %>"><%= cat.name %></a><% } %>
+      · 公開日: <%= formatDate(model.created_at) %>
+      <% if (model.updated_at !== model.created_at) { %> · 更新: <%= formatDate(model.updated_at) %><% } %>
+    </p>
+    <% if (model.tags.length) { %>
+      <div class="tag-cloud"><% model.tags.forEach((t) => { %><a class="tag" href="/?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% }) %></div>
+    <% } %>
+    <h2 class="section-title">説明</h2>
+    <div class="description"><%= model.description || '（説明はありません）' %></div>
+  </section>
+
+  <aside class="model-side">
+    <div class="panel license-panel">
+      <h2>利用条件</h2>
+      <% if (license) { %>
+        <p class="license-name"><a href="<%= license.url %>" target="_blank" rel="noopener"><%= license.name %></a></p>
+        <%- include('partials/license-badges', { license }) %>
+        <p class="small"><%= license.summary %></p>
+        <% if (license.attribution) { %>
+          <div class="attribution">
+            <p class="small"><strong>作者表示の例</strong></p>
+            <code>「<%= model.title %>」by <%= model.author_name %>（<%= license.id %>）<%= siteName %></code>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+
+    <div class="panel download-panel">
+      <% if (isPublic || isOwner || (currentUser && currentUser.role === 'admin')) { %>
+        <% if (model.stored_name && model.moderation === 'ok') { %>
+          <a class="btn btn-primary btn-block" href="/models/<%= model.id %>/download" download>無料でダウンロード</a>
+        <% } else if (model.stored_name && currentUser && currentUser.role === 'admin') { %>
+          <a class="btn btn-ghost btn-block" href="/models/<%= model.id %>/download" download>運営として確認用にダウンロード</a>
+        <% } else { %>
+          <button class="btn btn-block" disabled>ダウンロードできません</button>
+        <% } %>
+      <% } %>
+      <dl class="file-info">
+        <dt>ファイル</dt><dd><%= model.file_name %></dd>
+        <dt>形式</dt><dd><%= format ? format.name : model.file_format %></dd>
+        <dt>サイズ</dt><dd><%= formatBytes(model.file_size) %></dd>
+        <dt>ダウンロード</dt><dd><%= model.download_count %> 回</dd>
+      </dl>
+      <p class="small muted">ダウンロードしたモデルは、上記の利用条件の範囲でご利用ください。料金は一切かかりません。</p>
+    </div>
+
+    <% if (isOwner) { %>
+      <div class="panel">
+        <h2>投稿者メニュー</h2>
+        <div class="stack">
+          <a class="btn btn-ghost btn-block" href="/models/<%= model.id %>/edit">編集する</a>
+          <% if (model.moderation === 'ok') { %>
+          <form action="/models/<%= model.id %>/visibility" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="visibility" value="<%= model.visibility === 'public' ? 'private' : 'public' %>">
+            <button class="btn btn-ghost btn-block" type="submit"><%= model.visibility === 'public' ? '非公開にする' : '公開する' %></button>
+          </form>
+          <% } %>
+          <form action="/models/<%= model.id %>/delete" method="post" data-confirm="「<%= model.title %>」を削除します。ファイルも削除され、元に戻せません。よろしいですか？">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-danger btn-block" type="submit">削除する</button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (currentUser && currentUser.role === 'admin') { %>
+      <div class="panel admin-panel">
+        <h2>運営メニュー</h2>
+        <% if (reports.length) { %><p class="small">通報 <%= reports.length %> 件（未対応 <%= reports.filter(r => r.status === 'open').length %>）</p><% } %>
+        <% if (!model.deleted_at) { %>
+        <form action="/admin/models/<%= model.id %>" method="post" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="/admin/models">
+          <label class="small" for="admin-note">メモ（理由）</label>
+          <input id="admin-note" name="note" maxlength="2000">
+          <% if (model.moderation === 'ok') { %>
+            <button class="btn btn-ghost btn-block" name="action" value="hide">公開停止にする</button>
+          <% } else { %>
+            <button class="btn btn-ghost btn-block" name="action" value="unhide">公開停止を解除</button>
+          <% } %>
+          <button class="btn btn-danger btn-block" name="action" value="delete" data-confirm-click="このモデルを削除します。元に戻せません。">削除する</button>
+        </form>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (!isOwner && !model.deleted_at) { %>
+    <details class="panel report" id="report">
+      <summary>このモデルを通報する</summary>
+      <form action="/models/<%= model.id %>/report" method="post" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="reason">理由</label>
+        <select id="reason" name="reason" required>
+          <option value="">選択してください</option>
+          <% REPORT_REASONS.forEach((r) => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %>
+        </select>
+        <label for="details">補足（任意）</label>
+        <textarea id="details" name="details" rows="4" maxlength="2000" placeholder="権利侵害の場合は、元の作品の URL や権利者であることが分かる情報を記入してください。"></textarea>
+        <% if (!currentUser) { %>
+          <label for="contact">連絡先（任意）</label>
+          <input id="contact" name="contact" maxlength="200" placeholder="運営から確認の連絡が必要な場合のメールアドレス">
+        <% } %>
+        <button class="btn btn-ghost" type="submit">通報を送信</button>
+        <p class="small muted">権利者の方は<a href="/help#takedown">権利侵害の申し立て手順</a>もご覧ください。</p>
+      </form>
+    </details>
+    <% } %>
+  </aside>
+</div>
+<script type="importmap" nonce="<%= nonce %>">
+{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+</script>
+<script type="module" src="/static/js/viewer-page.js"></script>
+<%- include('partials/foot') %>

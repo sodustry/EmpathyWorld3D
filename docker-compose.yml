@@ -1,0 +1,28 @@
+# 本番に近い構成: アプリ + ClamAV（ウイルス検査）
+# HTTPS はこの前段のリバースプロキシ（Caddy / nginx / クラウドのロードバランサーなど）で終端する。
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      CLAMD_HOST: clamav
+      CLAMD_PORT: "3310"
+      CONTACT_EMAIL: support@example.com
+      # TRUST_PROXY: "1"          # リバースプロキシの段数
+      # MAX_MODEL_MB: "100"
+      # USER_QUOTA_MB: "1024"
+      # MAINTENANCE_MODE: "1"
+    volumes:
+      - fw3d-data:/app/data
+      - fw3d-backups:/app/backups
+    depends_on:
+      - clamav
+    restart: unless-stopped
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+volumes:
+  fw3d-data:
+  fw3d-backups:

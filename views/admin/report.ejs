@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+<h1>通報 #<%= report.id %></h1>
+<%- include('_nav') %>
+
+<div class="model-layout">
+  <section class="model-main">
+    <div class="panel">
+      <h2>通報内容</h2>
+      <dl class="file-info">
+        <dt>理由</dt><dd><%= (getReportReason(report.reason) || {}).name %></dd>
+        <dt>通報者</dt><dd><%= report.reporter_name || '未ログインの利用者' %></dd>
+        <% if (report.contact) { %><dt>連絡先</dt><dd><%= report.contact %></dd><% } %>
+        <dt>日時</dt><dd><%= formatDate(report.created_at) %></dd>
+        <dt>状態</dt><dd><%= { open: '未対応', resolved: '対応済み', dismissed: '却下' }[report.status] %><% if (report.handler_name) { %>（<%= report.handler_name %> / <%= formatDate(report.handled_at) %>）<% } %></dd>
+      </dl>
+      <h3>補足</h3>
+      <div class="description"><%= report.details || '（なし）' %></div>
+      <% if (report.resolution) { %><h3>対応メモ</h3><div class="description"><%= report.resolution %></div><% } %>
+    </div>
+
+    <div class="panel">
+      <h2>対象モデル</h2>
+      <p><a href="/models/<%= model.id %>" target="_blank"><strong><%= model.title %></strong></a>（#<%= model.id %>）</p>
+      <p class="small">投稿者: <a href="/users/<%= owner.id %>"><%= owner.display_name %></a>（<%= owner.email %>） · アカウント状態: <%= { active: '通常', restricted: '投稿制限中', suspended: '利用停止' }[owner.status] %></p>
+      <p class="small">状態: <%= model.deleted_at ? '削除済み' : model.moderation === 'hidden' ? '公開停止中' : model.visibility === 'public' ? '公開' : '非公開' %> · 利用条件: <%= model.license %> · <%= model.file_format.toUpperCase() %> <%= formatBytes(model.file_size) %></p>
+      <div class="description small"><%= model.description %></div>
+      <% if (others.length) { %>
+        <h3>このモデルへの他の通報（<%= others.length %> 件）</h3>
+        <ul class="small">
+          <% others.forEach((o) => { %><li><a href="/admin/reports/<%= o.id %>">#<%= o.id %></a> <%= (getReportReason(o.reason) || {}).name %> — <%= { open: '未対応', resolved: '対応済み', dismissed: '却下' }[o.status] %></li><% }) %>
+        </ul>
+      <% } %>
+    </div>
+  </section>
+
+  <aside class="model-side">
+    <% if (report.status === 'open') { %>
+    <form class="panel form" action="/admin/reports/<%= report.id %>" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2>対応する</h2>
+      <fieldset class="field">
+        <legend>モデルへの対応</legend>
+        <label class="radio"><input type="radio" name="model_action" value="none" checked> そのまま（変更しない）</label>
+        <label class="radio"><input type="radio" name="model_action" value="hide"> 一時的に公開停止する</label>
+        <label class="radio"><input type="radio" name="model_action" value="delete"> 削除する（ファイルも削除）</label>
+      </fieldset>
+      <fieldset class="field">
+        <legend>投稿者アカウントへの対応</legend>
+        <label class="radio"><input type="radio" name="user_action" value="none" checked> 変更しない</label>
+        <label class="radio"><input type="radio" name="user_action" value="restricted"> 投稿・編集を制限する</label>
+        <label class="radio"><input type="radio" name="user_action" value="suspended"> 利用停止にする（ログイン不可）</label>
+      </fieldset>
+      <div class="field">
+        <label for="note">対応メモ・理由（投稿者に公開停止理由として表示されます）</label>
+        <textarea id="note" name="note" rows="3" maxlength="2000"></textarea>
+      </div>
+      <div class="field">
+        <label for="message">投稿者への連絡（任意・お知らせに届きます）</label>
+        <textarea id="message" name="message" rows="4" maxlength="5000" placeholder="例: ご投稿のモデルについて権利侵害の申し立てがありました。権利をお持ちであることが分かる情報をお知らせください。"></textarea>
+      </div>
+      <div class="stack">
+        <button class="btn btn-primary btn-block" name="decision" value="resolve">対応済みにする</button>
+        <button class="btn btn-ghost btn-block" name="decision" value="dismiss">問題なしとして却下</button>
+      </div>
+    </form>
+    <% } else { %>
+      <div class="panel"><p>この通報は対応が完了しています。モデルへの追加の操作は <a href="/admin/models?q=<%= model.id %>">モデル管理</a> から行えます。</p></div>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/foot') %>

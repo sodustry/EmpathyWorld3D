@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="profile-head">
+  <span class="avatar avatar-lg" aria-hidden="true"><%= profile.display_name.slice(0, 1) %></span>
+  <div>
+    <h1><%= profile.display_name %></h1>
+    <p class="muted small"><%= formatDate(profile.created_at).slice(0, 10) %> から参加 · 公開モデル <%= models.length %> 件</p>
+    <% if (profile.website) { %><p class="small"><a href="<%= profile.website %>" rel="nofollow noopener ugc" target="_blank"><%= profile.website %></a></p><% } %>
+  </div>
+</section>
+<% if (profile.bio) { %><div class="description"><%= profile.bio %></div><% } %>
+<h2 class="section-title">公開モデル</h2>
+<% if (models.length === 0) { %>
+  <p class="empty">公開中のモデルはまだありません。</p>
+<% } else { %>
+  <div class="grid"><% models.forEach((model) => { %><%- include('partials/model-card', { model }) %><% }) %></div>
+<% } %>
+<%- include('partials/foot') %>

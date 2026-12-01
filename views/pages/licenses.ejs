@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<article class="prose">
+<h1>利用条件（ライセンス）について</h1>
+<p>公開モデルはすべて無料でダウンロードできます。ただし、<strong>どこまで使ってよいか</strong>はモデルごとに投稿者が選んだ利用条件で決まります。各モデルの詳細画面で、次の4項目を確認してください。</p>
+<ul>
+  <li><strong>商用利用</strong> — 販売する作品やお仕事で使ってよいか</li>
+  <li><strong>改変</strong> — 形や色を変えて使ってよいか</li>
+  <li><strong>再配布</strong> — モデルデータそのものを他の場所で配ってよいか</li>
+  <li><strong>作者表示</strong> — 使うときに作者名などを書く必要があるか</li>
+</ul>
+<p class="draft-note">標準ライセンスの種類と条件は、サービス開始前に法務確認のうえ確定します。</p>
+
+<% LICENSES.forEach((l) => { %>
+  <section class="panel" id="<%= l.id %>">
+    <h2><%= l.name %></h2>
+    <%- include('../partials/license-badges', { license: l }) %>
+    <p><%= l.summary %></p>
+    <% if (l.url.startsWith('http')) { %><p class="small"><a href="<%= l.url %>" target="_blank" rel="noopener">ライセンス本文（クリエイティブ・コモンズ）</a></p><% } %>
+  </section>
+<% }) %>
+
+<h2 id="change">公開後に利用条件が変更された場合</h2>
+<p>投稿者は公開後に利用条件を変更できます。変更の記録は運営が保存しています。変更前にダウンロードしたモデルの扱いは、変更前の条件が適用されることを基本とします（最終的な扱いはサービス開始前に確定します）。</p>
+</article>
+<%- include('../partials/foot') %>

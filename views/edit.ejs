@@ -1,0 +1,34 @@
+<%- include('partials/head') %>
+<p><a href="/models/<%= model.id %>">← モデルに戻る</a></p>
+<h1>「<%= model.title %>」を編集</h1>
+<%- include('partials/errors') %>
+
+<form id="upload-form" class="form" action="/models/<%= model.id %>/edit" method="post" enctype="multipart/form-data"
+      data-max-thumb="<%= limits.maxThumbnailBytes %>" data-current-license="<%= model.license %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <section class="form-section">
+    <h2>モデルの情報</h2>
+    <p class="small muted">ファイル: <%= model.file_name %>（<%= formatBytes(model.file_size) %>）。ファイル自体を差し替える場合は、新しく投稿し直してください。</p>
+    <%- include('partials/model-fields') %>
+    <div class="field">
+      <label for="thumbnail">サムネイル画像を差し替える（任意）</label>
+      <input id="thumbnail" type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp">
+    </div>
+  </section>
+
+  <section class="form-section" id="license-change" <%= values.license && values.license !== model.license ? '' : 'hidden' %>>
+    <h2>利用条件の変更</h2>
+    <p class="small">利用条件を変更すると、変更後にダウンロードする人には新しい条件が適用されます。変更前にダウンロードした人の扱いは<a href="/licenses#change" target="_blank">こちら</a>をご覧ください。</p>
+    <label class="checkbox">
+      <input type="checkbox" name="terms_agree">
+      <span>変更後の利用条件でこのモデルを提供することに同意します。</span>
+    </label>
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">保存する</button>
+    <a class="btn btn-ghost" href="/models/<%= model.id %>">キャンセル</a>
+  </div>
+</form>
+<script type="module" src="/static/js/edit-page.js"></script>
+<%- include('partials/foot') %>

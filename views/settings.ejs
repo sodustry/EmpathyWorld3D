@@ -1,0 +1,35 @@
+<%- include('partials/head') %>
+<h1>アカウント設定</h1>
+<%- include('partials/errors') %>
+<% if (currentUser.status === 'restricted') { %>
+  <div class="flash flash-error">このアカウントは運営により投稿・編集が制限されています。<%= currentUser.status_reason ? '理由: ' + currentUser.status_reason : '' %></div>
+<% } %>
+<section class="form-section">
+  <h2>プロフィール</h2>
+  <form class="form" action="/settings/profile" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="display_name">表示名</label><input id="display_name" name="display_name" maxlength="40" required value="<%= values.display_name %>"></div>
+    <div class="field"><label for="bio">プロフィール文</label><textarea id="bio" name="bio" rows="4" maxlength="1000"><%= values.bio %></textarea></div>
+    <div class="field"><label for="website">Web サイト</label><input id="website" name="website" type="url" maxlength="300" placeholder="https://" value="<%= values.website %>"></div>
+    <button class="btn btn-primary" type="submit">保存する</button>
+  </form>
+</section>
+<section class="form-section">
+  <h2>パスワードの変更</h2>
+  <form class="form" action="/settings/password" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="current_password">現在のパスワード</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="new_password">新しいパスワード（8文字以上）</label><input id="new_password" name="new_password" type="password" minlength="8" autocomplete="new-password" required></div>
+    <button class="btn btn-primary" type="submit">変更する</button>
+  </form>
+</section>
+<section class="form-section danger-zone">
+  <h2>アカウントの削除</h2>
+  <p class="small">アカウントと、投稿したすべてのモデル・ファイルを削除します。元に戻せません。</p>
+  <form class="form" action="/settings/delete" method="post" data-confirm="アカウントと投稿したモデルをすべて削除します。元に戻せません。よろしいですか？">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label for="del_password">確認のためパスワードを入力</label><input id="del_password" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-danger" type="submit">アカウントを削除する</button>
+  </form>
+</section>
+<%- include('partials/foot') %>

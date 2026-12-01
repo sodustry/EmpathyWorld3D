@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<h1>モデル管理</h1>
+<%- include('_nav') %>
+<form class="filters" action="/admin/models" method="get">
+  <div class="field grow"><label for="q">タイトル・投稿者・ID</label><input id="q" name="q" value="<%= q %>"></div>
+  <div class="field">
+    <label for="filter">状態</label>
+    <select id="filter" name="filter">
+      <option value="all" <%= filter === 'all' ? 'selected' : '' %>>すべて</option>
+      <option value="hidden" <%= filter === 'hidden' ? 'selected' : '' %>>公開停止中</option>
+      <option value="private" <%= filter === 'private' ? 'selected' : '' %>>非公開</option>
+      <option value="deleted" <%= filter === 'deleted' ? 'selected' : '' %>>削除済み</option>
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit">絞り込み</button>
+</form>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>#</th><th>モデル</th><th>状態</th><th>通報</th><th>投稿日</th><th>操作</th></tr></thead>
+  <tbody>
+  <% models.forEach((m) => { %>
+    <tr>
+      <td><%= m.id %></td>
+      <td><a href="/models/<%= m.id %>"><%= m.title %></a><br><span class="small muted"><%= m.author_name %> · <%= m.file_format.toUpperCase() %> <%= formatBytes(m.file_size) %></span></td>
+      <td class="small"><%= m.deleted_at ? '削除済み' : m.moderation === 'hidden' ? '公開停止中' : m.visibility === 'public' ? '公開' : '非公開' %></td>
+      <td><%= m.open_reports || '' %></td>
+      <td class="small"><%= formatDate(m.created_at) %></td>
+      <td class="actions">
+        <% if (!m.deleted_at) { %>
+        <form action="/admin/models/<%= m.id %>" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="back" value="/admin/models?<%= new URLSearchParams({ q, filter }).toString() %>">
+          <% if (m.moderation === 'ok') { %>
+            <button class="btn btn-ghost btn-sm" name="action" value="hide">公開停止</button>
+          <% } else { %>
+            <button class="btn btn-ghost btn-sm" name="action" value="unhide">停止解除</button>
+          <% } %>
+          <button class="btn btn-danger btn-sm" name="action" value="delete" data-confirm-click="このモデルを削除します。元に戻せません。">削除</button>
+        </form>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/foot') %>

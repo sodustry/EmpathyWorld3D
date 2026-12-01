@@ -1,0 +1,17 @@
+<% const lic = getLicense(model.license); const cat = getCategory(model.category); %>
+<article class="card">
+  <a class="card-thumb" href="/models/<%= model.id %>">
+    <img src="/models/<%= model.id %>/thumbnail" alt="" loading="lazy" width="400" height="300">
+    <span class="format-chip"><%= model.file_format.toUpperCase() %></span>
+  </a>
+  <div class="card-body">
+    <h3 class="card-title"><a href="/models/<%= model.id %>"><%= model.title %></a></h3>
+    <p class="card-meta">
+      <a href="/users/<%= model.user_id %>"><%= model.author_name %></a>
+      <% if (cat) { %> · <a href="/?category=<%= cat.id %>"><%= cat.name %></a><% } %>
+    </p>
+    <% if (model.description) { %><p class="card-desc"><%= model.description.slice(0, 80) %><%= model.description.length > 80 ? '…' : '' %></p><% } %>
+    <%- include('license-badges', { license: lic, compact: true }) %>
+    <p class="card-foot muted"><span title="<%= lic ? lic.name : '' %>"><%= lic ? lic.id : '' %></span><span>↓ <%= model.download_count %></span></p>
+  </div>
+</article>

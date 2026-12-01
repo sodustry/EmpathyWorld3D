@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<h1>運営メニュー</h1>
+<%- include('_nav') %>
+
+<div class="stats">
+  <div class="stat"><span class="stat-num"><%= stats.openReports %></span><span class="stat-label">未対応の通報</span></div>
+  <div class="stat"><span class="stat-num"><%= stats.models %></span><span class="stat-label">モデル</span></div>
+  <div class="stat"><span class="stat-num"><%= stats.hidden %></span><span class="stat-label">公開停止中</span></div>
+  <div class="stat"><span class="stat-num"><%= stats.users %></span><span class="stat-label">ユーザー</span></div>
+</div>
+
+<p class="small muted">運営方針: 投稿は事前審査なしで公開され、通報があったものを運営が確認します。通報だけで自動的に非公開にはなりません。明らかな権利侵害・違法・危険なもの以外は、まず投稿者への連絡を優先してください。</p>
+
+<div class="result-head">
+  <h2>通報</h2>
+  <div class="tabs">
+    <a class="chip<%= status === 'open' ? ' active' : '' %>" href="/admin?status=open">未対応</a>
+    <a class="chip<%= status === 'resolved' ? ' active' : '' %>" href="/admin?status=resolved">対応済み</a>
+    <a class="chip<%= status === 'dismissed' ? ' active' : '' %>" href="/admin?status=dismissed">却下</a>
+  </div>
+</div>
+<% if (reports.length === 0) { %>
+  <p class="empty">該当する通報はありません。</p>
+<% } else { %>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>#</th><th>対象モデル</th><th>理由</th><th>通報者</th><th>日時</th><th>モデルの状態</th></tr></thead>
+  <tbody>
+  <% reports.forEach((r) => { %>
+    <tr>
+      <td><a href="/admin/reports/<%= r.id %>">#<%= r.id %></a></td>
+      <td><a href="/admin/reports/<%= r.id %>"><%= r.model_title %></a><br><span class="small muted">投稿者: <%= r.owner_name %></span></td>
+      <td class="small"><%= (getReportReason(r.reason) || {}).name %></td>
+      <td class="small"><%= r.reporter_name || '未ログイン' %></td>
+      <td class="small"><%= formatDate(r.created_at) %></td>
+      <td class="small"><%= r.deleted_at ? '削除済み' : r.moderation === 'hidden' ? '公開停止中' : r.visibility === 'public' ? '公開' : '非公開' %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+
+<section class="form-section">
+  <h2>サイトのお知らせ（障害・メンテナンス案内）</h2>
+  <form class="form" action="/admin/notice" method="post">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field">
+      <label for="notice">全ページ上部に表示する文章（空にすると非表示）</label>
+      <textarea id="notice" name="notice" rows="2" maxlength="500"><%= siteNotice %></textarea>
+    </div>
+    <button class="btn btn-primary" type="submit">保存する</button>
+  </form>
+</section>
+<%- include('../partials/foot') %>

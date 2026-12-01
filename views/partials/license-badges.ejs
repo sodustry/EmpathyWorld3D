@@ -1,0 +1,11 @@
+<%# 利用条件を「商用・改変・再配布・作者表示」の4項目で示す（FR-03） %>
+<% const lic = license; %>
+<% if (lic) { %>
+<ul class="license-flags<%= locals.compact ? ' compact' : '' %>" aria-label="利用条件: <%= lic.name %>">
+  <li class="<%= lic.commercial ? 'yes' : 'no' %>"><span aria-hidden="true"><%= lic.commercial ? '✓' : '✕' %></span>商用利用<%= lic.commercial ? '可' : '不可' %></li>
+  <li class="<%= lic.modify ? 'yes' : 'no' %>"><span aria-hidden="true"><%= lic.modify ? '✓' : '✕' %></span>改変<%= lic.modify ? '可' : '不可' %></li>
+  <li class="<%= lic.redistribute ? 'yes' : 'no' %>"><span aria-hidden="true"><%= lic.redistribute ? '✓' : '✕' %></span>再配布<%= lic.redistribute ? '可' : '不可' %></li>
+  <li class="<%= lic.attribution ? 'req' : 'yes' %>"><span aria-hidden="true"><%= lic.attribution ? '!' : '✓' %></span>作者表示<%= lic.attribution ? '必要' : '不要' %></li>
+  <% if (lic.shareAlike && !locals.compact) { %><li class="req"><span aria-hidden="true">!</span>改変物は同じ条件で公開</li><% } %>
+</ul>
+<% } %>

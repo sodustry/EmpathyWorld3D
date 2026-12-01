@@ -1,0 +1,8 @@
+<% if (errors && errors.length) { %>
+  <div class="flash flash-error" role="alert" id="form-errors">
+    <p><strong>入力内容を確認してください。</strong></p>
+    <ul><% errors.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+  </div>
+<% } else { %>
+  <div id="form-errors" hidden></div>
+<% } %>

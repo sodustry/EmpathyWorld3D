@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<h1>監査ログ</h1>
+<%- include('_nav') %>
+<p class="small muted">管理者の操作と、投稿・公開状態・利用条件の変更などの重要な操作を記録しています（新しい順に最大300件）。</p>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>日時</th><th>操作者</th><th>操作</th><th>対象</th><th>詳細</th><th>IP</th></tr></thead>
+  <tbody>
+  <% logs.forEach((l) => { %>
+    <tr>
+      <td class="small"><%= formatDate(l.created_at) %></td>
+      <td class="small"><%= l.actor_name || '-' %></td>
+      <td class="small"><%= AUDIT_LABELS[l.action] || l.action %></td>
+      <td class="small"><% if (l.target_type === 'model') { %><a href="/models/<%= l.target_id %>">モデル #<%= l.target_id %></a><% } else if (l.target_type === 'report') { %><a href="/admin/reports/<%= l.target_id %>">通報 #<%= l.target_id %></a><% } else if (l.target_type === 'user') { %><a href="/users/<%= l.target_id %>">ユーザー #<%= l.target_id %></a><% } else { %><%= l.target_type %><% } %></td>
+      <td class="small mono"><%= l.detail === '{}' ? '' : l.detail %></td>
+      <td class="small mono"><%= l.ip %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('../partials/foot') %>

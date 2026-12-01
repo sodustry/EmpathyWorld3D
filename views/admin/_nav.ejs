@@ -1,0 +1,6 @@
+<nav class="admin-nav" aria-label="運営メニュー">
+  <a href="/admin" class="<%= path === '/admin' || path.startsWith('/admin/reports') ? 'active' : '' %>">通報</a>
+  <a href="/admin/models" class="<%= path.startsWith('/admin/models') ? 'active' : '' %>">モデル管理</a>
+  <a href="/admin/users" class="<%= path.startsWith('/admin/users') ? 'active' : '' %>">ユーザー管理</a>
+  <a href="/admin/audit" class="<%= path.startsWith('/admin/audit') ? 'active' : '' %>">監査ログ</a>
+</nav>

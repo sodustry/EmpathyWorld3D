@@ -1,0 +1,69 @@
+<%- include('partials/head') %>
+<% if (!searching && result.page === 1) { %>
+<section class="hero">
+  <h1>3Dモデルを、みんなで無料で。</h1>
+  <p>自作の3Dモデルを公開しよう。公開されたモデルは誰でも無料でダウンロードして、表示された利用条件の範囲で使えます。</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="<%= currentUser ? '/upload' : '/signup?next=/upload' %>">モデルを投稿する</a>
+    <a class="btn btn-ghost" href="/licenses">利用条件の見方</a>
+  </div>
+</section>
+<% } %>
+
+<section class="browse">
+  <form class="filters" action="/" method="get" aria-label="検索と絞り込み">
+    <div class="field grow">
+      <label for="q">キーワード</label>
+      <input id="q" type="search" name="q" value="<%= filters.q %>" placeholder="例: 椅子 ローポリ">
+    </div>
+    <div class="field">
+      <label for="category">カテゴリ</label>
+      <select id="category" name="category">
+        <option value="">すべて</option>
+        <% CATEGORIES.forEach((c) => { %><option value="<%= c.id %>" <%= filters.category === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sort">並び順</label>
+      <select id="sort" name="sort">
+        <option value="new" <%= filters.sort === 'new' ? 'selected' : '' %>>新着順</option>
+        <option value="popular" <%= filters.sort === 'popular' ? 'selected' : '' %>>ダウンロード数順</option>
+      </select>
+    </div>
+    <% if (filters.tag) { %><input type="hidden" name="tag" value="<%= filters.tag %>"><% } %>
+    <button class="btn btn-primary" type="submit">検索</button>
+  </form>
+
+  <% if (tags.length) { %>
+  <div class="tag-cloud" aria-label="よく使われるタグ">
+    <% tags.forEach((t) => { %>
+      <a class="tag<%= filters.tag === t.tag ? ' active' : '' %>" href="/?tag=<%= encodeURIComponent(t.tag) %>">#<%= t.tag %></a>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <div class="result-head">
+    <h2><%= searching ? '検索結果' : '新着モデル' %> <span class="muted">（<%= result.total %> 件）</span></h2>
+    <% if (filters.tag) { %><a class="chip" href="/?<%= new URLSearchParams({ q: filters.q, category: filters.category, sort: filters.sort }).toString() %>">#<%= filters.tag %> ✕</a><% } %>
+  </div>
+
+  <% if (result.items.length === 0) { %>
+    <div class="empty">
+      <p>条件に合うモデルが見つかりませんでした。</p>
+      <p class="muted">キーワードを短くする、カテゴリを「すべて」にする、などをお試しください。</p>
+    </div>
+  <% } else { %>
+    <div class="grid">
+      <% result.items.forEach((model) => { %><%- include('partials/model-card', { model }) %><% }) %>
+    </div>
+    <% if (result.pages > 1) { %>
+      <nav class="pagination" aria-label="ページ送り">
+        <% const qs = (p) => new URLSearchParams({ ...filters, page: p }).toString(); %>
+        <% if (result.page > 1) { %><a class="btn btn-ghost btn-sm" href="/?<%= qs(result.page - 1) %>">← 前へ</a><% } %>
+        <span><%= result.page %> / <%= result.pages %></span>
+        <% if (result.page < result.pages) { %><a class="btn btn-ghost btn-sm" href="/?<%= qs(result.page + 1) %>">次へ →</a><% } %>
+      </nav>
+    <% } %>
+  <% } %>
+</section>
+<%- include('partials/foot') %>

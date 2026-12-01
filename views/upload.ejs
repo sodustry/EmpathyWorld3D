@@ -1,0 +1,67 @@
+<%- include('partials/head') %>
+<h1>モデルを投稿</h1>
+<p class="muted">投稿は無料です。公開したモデルは、選んだ利用条件の範囲で誰でも無料でダウンロードできるようになります。</p>
+<%- include('partials/errors') %>
+
+<form id="upload-form" class="form" action="/upload" method="post" enctype="multipart/form-data"
+      data-max-model="<%= limits.maxModelBytes %>" data-max-thumb="<%= limits.maxThumbnailBytes %>" data-remaining="<%= Math.max(0, quota - used) %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <section class="form-section">
+    <h2>1. モデルファイル</h2>
+    <div class="field">
+      <label for="model">ファイル <span class="req">必須</span></label>
+      <input id="model" type="file" name="model" required accept="<%= FORMATS.map((f) => '.' + f.ext).join(',') %>" aria-describedby="model-help">
+      <p class="help" id="model-help">
+        対応形式: <%= FORMATS.map((f) => f.ext.toUpperCase()).join(' / ') %>（1ファイル <%= formatBytes(limits.maxModelBytes) %> まで）。
+        テクスチャが別ファイルの場合は ZIP にまとめるか、GLB に変換してください。<br>
+        保存容量: <%= formatBytes(used) %> / <%= formatBytes(quota) %> 使用中
+      </p>
+    </div>
+    <div class="upload-preview" id="upload-preview" hidden>
+      <div class="viewer viewer-small" id="local-viewer"><div class="viewer-status" hidden></div></div>
+      <div class="upload-preview-side">
+        <p class="small">プレビューで見た目を確認できます。向きを調整してから「この角度をサムネイルにする」を押すと、サムネイル画像を作成します。</p>
+        <button class="btn btn-ghost btn-sm" type="button" id="capture-thumb">この角度をサムネイルにする</button>
+        <img id="thumb-captured" alt="作成したサムネイル" hidden>
+      </div>
+    </div>
+    <div class="field">
+      <label for="thumbnail">サムネイル画像（任意）</label>
+      <input id="thumbnail" type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp" aria-describedby="thumb-help">
+      <p class="help" id="thumb-help">PNG / JPEG / WebP、<%= formatBytes(limits.maxThumbnailBytes) %> まで。プレビューから作成した場合はそちらが使われます。</p>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>2. モデルの情報</h2>
+    <%- include('partials/model-fields') %>
+  </section>
+
+  <section class="form-section">
+    <h2>3. 権利と利用条件の確認</h2>
+    <label class="checkbox">
+      <input type="checkbox" name="rights_confirm" required <%= values.rightsConfirm ? 'checked' : '' %>>
+      <span>このモデルは私が作成したもの、または公開と利用許諾に必要な権限を持っているものです。他者の著作権・商標権・肖像権・プライバシーなどを侵害していません。</span>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="terms_agree" required <%= values.termsAgree ? 'checked' : '' %>>
+      <span>選択した利用条件でこのモデルを提供すること、および<a href="/terms" target="_blank">利用規約</a>・<a href="/guidelines" target="_blank">投稿ガイドライン</a>に同意します。</span>
+    </label>
+  </section>
+
+  <div class="progress" id="upload-progress" hidden>
+    <div class="progress-bar"><span id="upload-progress-bar"></span></div>
+    <p class="small" id="upload-progress-text" aria-live="polite"></p>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit" id="upload-submit">投稿する</button>
+    <a class="btn btn-ghost" href="/me/models">キャンセル</a>
+  </div>
+</form>
+<script type="importmap" nonce="<%= nonce %>">
+{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+</script>
+<script type="module" src="/static/js/upload-page.js"></script>
+<%- include('partials/foot') %>

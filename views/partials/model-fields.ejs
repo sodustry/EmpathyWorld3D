@@ -1,0 +1,45 @@
+<div class="field">
+  <label for="title">タイトル <span class="req">必須</span></label>
+  <input id="title" name="title" required maxlength="100" value="<%= values.title || '' %>">
+</div>
+<div class="field">
+  <label for="description">説明</label>
+  <textarea id="description" name="description" rows="6" maxlength="5000" placeholder="モデルの内容、ポリゴン数、テクスチャの有無、使い方のヒントなど"><%= values.description || '' %></textarea>
+</div>
+<div class="field-row">
+  <div class="field">
+    <label for="category">カテゴリ <span class="req">必須</span></label>
+    <select id="category" name="category" required>
+      <option value="">選択してください</option>
+      <% CATEGORIES.forEach((c) => { %><option value="<%= c.id %>" <%= values.category === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+    </select>
+  </div>
+  <div class="field grow">
+    <label for="tags">タグ</label>
+    <input id="tags" name="tags" maxlength="400" value="<%= values.tags || '' %>" placeholder="カンマまたはスペース区切り（例: ローポリ, 椅子, 木製）" aria-describedby="tags-help">
+    <p class="help" id="tags-help">最大15個まで。検索に使われます。</p>
+  </div>
+</div>
+
+<fieldset class="field license-choice">
+  <legend>利用条件（ライセンス） <span class="req">必須</span></legend>
+  <p class="help">ダウンロードした人がどこまで使ってよいかを選びます。<a href="/licenses" target="_blank">各ライセンスの違い</a></p>
+  <div class="license-options">
+  <% LICENSES.forEach((l) => { %>
+    <label class="license-option">
+      <input type="radio" name="license" value="<%= l.id %>" <%= values.license === l.id ? 'checked' : '' %> required>
+      <span class="license-option-body">
+        <strong><%= l.name %></strong>
+        <%- include('license-badges', { license: l, compact: true }) %>
+        <span class="small muted"><%= l.summary %></span>
+      </span>
+    </label>
+  <% }) %>
+  </div>
+</fieldset>
+
+<fieldset class="field">
+  <legend>公開設定</legend>
+  <label class="radio"><input type="radio" name="visibility" value="public" <%= values.visibility !== 'private' ? 'checked' : '' %>> 公開する（誰でも閲覧・無料ダウンロードできます）</label>
+  <label class="radio"><input type="radio" name="visibility" value="private" <%= values.visibility === 'private' ? 'checked' : '' %>> 非公開で保存（自分だけが見られます）</label>
+</fieldset>

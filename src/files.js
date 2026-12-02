@@ -244,27 +244,41 @@ export function scanWithClamd(filePath, { host, port, timeoutMs = 60_000 }) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port });
     let response = '';
-    socket.setTimeout(timeoutMs, () => socket.destroy(new Error('clamd timeout')));
-    socket.on('error', reject);
-    socket.on('data', (d) => (response += d.toString()));
-    socket.on('end', () => {
+    let settled = false;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      fn(value);
+    };
+    // 応答は "stream: OK\0" か "stream: <名前> FOUND\0"。終わりの \0 が届いた時点で判定する
+    const judge = () => {
       const text = response.replace(/\0/g, '').trim();
-      if (/OK$/.test(text)) resolve({ clean: true, detail: text });
-      else if (/FOUND$/.test(text)) resolve({ clean: false, detail: text });
-      else reject(new Error(`clamd unexpected response: ${text}`));
+      if (/OK$/.test(text)) finish(resolve, { clean: true, detail: text });
+      else if (/FOUND$/.test(text)) finish(resolve, { clean: false, detail: text });
+      else finish(reject, new Error(`clamd unexpected response: ${text || '(empty)'}`));
+    };
+    socket.setTimeout(timeoutMs, () => finish(reject, new Error('clamd timeout')));
+    socket.on('error', (err) => finish(reject, err));
+    socket.on('data', (d) => {
+      response += d.toString();
+      if (response.includes('\0')) judge();
     });
+    socket.on('end', judge);
     socket.on('connect', async () => {
       socket.write('zINSTREAM\0');
       try {
         for await (const chunk of fs.createReadStream(filePath, { highWaterMark: 64 * 1024 })) {
           const len = Buffer.alloc(4);
           len.writeUInt32BE(chunk.length);
-          socket.write(len);
-          socket.write(chunk);
+          // 送り先が詰まっているときは待つ（大きなファイルでメモリを使いすぎない）
+          if (!socket.write(Buffer.concat([len, chunk]))) await new Promise((r) => socket.once('drain', r));
         }
-        socket.end(Buffer.alloc(4));
+        // 長さ 0 のかたまりが「送り終わり」の合図。接続は閉じずに応答を待つ
+        // （先に閉じると、clamd が応答を返さずに切ってしまう）
+        socket.write(Buffer.alloc(4));
       } catch (err) {
-        socket.destroy(err);
+        finish(reject, err);
       }
     });
   });

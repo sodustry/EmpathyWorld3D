@@ -25,6 +25,9 @@ x-app-env: &app-env
   CONTACT_EMAIL: ${CONTACT_EMAIL:-support@example.com}
   ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:-}
   ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  # デモ公開（β版）の案内
+  DEMO_MODE: ${DEMO_MODE:-0}
+  DEMO_END_DATE: ${DEMO_END_DATE:-}
 
 services:
   caddy:
@@ -89,7 +92,8 @@ services:
     restart: unless-stopped
 
   clamav:
-    image: clamav/clamav:stable
+    # Debian 版は x86 と ARM（Oracle Cloud の無料サーバー）の両方で動く
+    image: clamav/clamav-debian:stable
     restart: unless-stopped
 
 volumes:

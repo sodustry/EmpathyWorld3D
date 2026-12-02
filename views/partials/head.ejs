@@ -13,7 +13,7 @@
 <a class="skip-link" href="#main">本文へ移動</a>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="28" height="28"><span><%= siteName %></span></a>
+    <a class="brand" href="/"><img src="/static/img/logo.svg" alt="" width="28" height="28"><span><%= siteName %></span><% if (demoMode) { %><span class="beta-badge" title="デモ公開中">β</span><% } %></a>
     <form class="header-search" action="/" method="get" role="search">
       <label class="visually-hidden" for="header-q">モデルを検索</label>
       <input id="header-q" type="search" name="q" placeholder="モデルを検索" value="<%= typeof filters !== 'undefined' ? filters.q : '' %>">
@@ -40,6 +40,11 @@
     </nav>
   </div>
 </header>
+<% if (demoMode) { %>
+  <div class="notice notice-demo" role="status"><div class="container">
+    <strong>デモ公開中（β版）</strong><%= demoEndDate ? `（${demoEndDate} まで予定）` : '' %>です。投稿したモデルやアカウントは正式版にそのまま引き継ぐ予定ですが、デモ期間中は不具合や仕様の変更により、データが失われる可能性があります。大切なデータは手元にも保存しておいてください。<a href="/terms#demo">詳しく</a>
+  </div></div>
+<% } %>
 <% if (maintenance) { %>
   <div class="notice notice-warn" role="status"><div class="container">現在メンテナンス中です。閲覧・ダウンロードは可能ですが、投稿・編集などは一時停止しています。</div></div>
 <% } %>

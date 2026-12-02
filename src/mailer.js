@@ -147,7 +147,7 @@ export function backupFailedMail(config, { to, message, at }) {
       `内容: ${message}`,
       '',
       `運営画面: ${config.baseUrl}/admin`,
-      '手動で実行する: npm run backup（Docker の場合: docker compose exec backup node scripts/backup.js）',
+      '手動で実行する: npm run backup（Docker の場合: docker compose exec -u node backup node scripts/backup.js）',
     ].join('\n'),
   };
 }

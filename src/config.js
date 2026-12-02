@@ -58,6 +58,12 @@ export function loadConfig(overrides = {}) {
     requireHttps: env.NODE_ENV === 'production',
     trustProxy: env.TRUST_PROXY ?? (env.NODE_ENV === 'production' ? '1' : ''),
 
+    // デモ公開（β版）期間中は 1。全ページに案内を出す。DEMO_END_DATE（例: 2027-03-31）を書くと終了予定日も表示する
+    demoMode: env.DEMO_MODE === '1',
+    demoEndDate: env.DEMO_END_DATE ?? '',
+    // 定期バックアップを Web サーバーと同じプロセスで動かす（Fly.io など、ディスクを 1 台にしか付けられない場所向け）
+    backupInApp: env.BACKUP_IN_APP === '1',
+
     // メンテナンス時は true にすると閲覧以外を停止して案内を表示する（NFR-03）。
     maintenance: env.MAINTENANCE_MODE === '1',
 

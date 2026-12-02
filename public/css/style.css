@@ -252,3 +252,5 @@ input[type='checkbox'], input[type='radio'] { width: auto; }
 .stat-warn { border-color: #efc2c2; background: #fdf0f0; }
 .stat-num small { font-size: 0.9rem; font-weight: 400; margin-left: 2px; }
 .stack { white-space: pre-wrap; word-break: break-all; font-size: 0.75rem; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 300px; overflow: auto; }
+.beta-badge { font-size: 0.7rem; font-weight: 700; background: #f59e0b; color: #fff; border-radius: 4px; padding: 1px 6px; margin-left: 2px; }
+.notice-demo { background: #fff7e6; border-color: #f6d79b; }

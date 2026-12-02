@@ -1,0 +1,2 @@
+# Linux で実行するシェルスクリプトは、Windows で取り出しても改行を LF のままにする
+*.sh text eol=lf

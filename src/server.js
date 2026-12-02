@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { startBackupScheduler } from './backup-scheduler.js';
 import { loadConfig } from './config.js';
 
 const config = loadConfig();
@@ -15,6 +16,11 @@ process.on('uncaughtException', (err) => {
   // 状態が壊れている可能性があるので、記録と通知の時間を少し待ってから終了する（Docker が再起動する）
   setTimeout(() => process.exit(1), 3000).unref();
 });
+
+if (config.backupInApp) {
+  // 定期バックアップをこのプロセスの中で動かす（Fly.io など）
+  startBackupScheduler({ config, mailer: app.locals.mailer });
+}
 
 app.listen(config.port, () => {
   console.log(`${config.siteName} を起動しました: http://localhost:${config.port}`);

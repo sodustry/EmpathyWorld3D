@@ -111,7 +111,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で、`main` へのプッシュと
 - **認証アプリも予備コードも使えなくなったとき:** 本人確認のうえ、ほかの運営者が「ユーザー管理」から解除できます。運営者が1人しかいない場合は、サーバー上で次を実行します（監査ログに残ります）。
 
 ```bash
-npm run reset-2fa -- admin@your-domain.example   # Docker: docker compose exec app node scripts/reset-2fa.js <メール>
+npm run reset-2fa -- admin@your-domain.example   # Docker: docker compose exec -u node app node scripts/reset-2fa.js <メール>
 ```
 
 ### 運営者アカウントの作成
@@ -137,7 +137,7 @@ Docker を使わない場合は、`npm run backup:scheduler` を常駐させる�
 **手動で今すぐ取る**
 
 ```bash
-npm run backup                                   # Docker: docker compose exec backup node scripts/backup.js
+npm run backup                                   # Docker: docker compose exec -u node backup node scripts/backup.js
 ```
 
 **復元する**
@@ -151,6 +151,105 @@ npm run restore -- backups/empathyworld3d-<日時>.ew3dbak ./restored
 1. サーバーを止める（Docker: `docker compose stop app backup`）
 2. 展開した `empathyworld3d.db` を `data/empathyworld3d.db` に、`uploads/` を `data/uploads/` に置き換える（`data/empathyworld3d.db-wal` と `-shm` があれば削除）
 3. バックアップ作成時と同じ `DB_ENCRYPTION_KEY` で起動する
+
+### デモ公開（β版・Oracle Cloud・無料）
+
+最初は「デモ公開（β版）」として、[Oracle Cloud の Always Free（ずっと無料の枠）](https://www.oracle.com/jp/cloud/free/)で公開します。普通のサーバーが無料で使えるので、`docker-compose.yml`（HTTPS・定期バックアップ・ウイルス検査つき）をそのまま動かせます。`DEMO_MODE=1` で全ページに「デモ公開中（β版）」の案内が出て、利用規約にデモ期間の特約が加わります。デモ中のアカウントとモデルは正式版にそのまま引き継ぎます。
+
+**用意するもの**（契約はご自身で行ってください）
+
+| 用意するもの | おすすめ | 用途 |
+|---|---|---|
+| Oracle Cloud のアカウント | 本人確認でカード登録が必要（無料枠の範囲なら請求なし） | サイトを動かすサーバー |
+| メール送信 | [Resend](https://resend.com/)（無料枠あり） | メール確認・パスワード再設定・通知 |
+| 外部ストレージ | [Cloudflare R2](https://www.cloudflare.com/ja-jp/developer-platform/r2/)（10GB まで無料） | 毎日のバックアップの保管先 |
+| ドメイン（任意） | なくても試せる（下の sslip.io） | サイトのアドレス |
+
+**1. サーバーを作る**（Oracle Cloud の画面で）
+
+1. 「インスタンスの作成」で、イメージは **Ubuntu 24.04**、シェイプは **Ampere（VM.Standard.A1.Flex）の OCPU 2・メモリ 12GB**（Always Free の範囲）を選ぶ。
+2. 「SSH キー」は「キー・ペアを生成」して秘密キーをダウンロードし、なくさないよう保管する。
+3. 作成後、インスタンスの「サブネット」→「セキュリティ・リスト」→「イングレス・ルールの追加」で、ソース `0.0.0.0/0` の **TCP 80・TCP 443・UDP 443** を許可する。
+4. 「Out of host capacity（空きがない）」と出たら、時間をおくか、別の可用性ドメイン・リージョン（大阪など）で試す。
+
+**2. サーバーに入って準備する**（PowerShell から）
+
+```powershell
+ssh -i <ダウンロードした秘密キー> ubuntu@<サーバーのパブリックIP>
+```
+
+サーバーの中で次を実行します（`scripts/oracle-setup.sh` の中身を確認してから実行してください）。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sodustry/FreeWorld3D-/main/scripts/oracle-setup.sh -o setup.sh
+less setup.sh
+sudo sh setup.sh
+```
+
+Docker のインストール、サーバー内のファイアウォール（80・443 番）の開放、プログラムの取得、設定ファイル `.env` の作成（暗号化キーは自動作成）までを行います。**表示された暗号化キーは必ずパスワード管理アプリなどに控えてください。**
+
+**3. 設定して公開する**
+
+```bash
+nano /opt/empathyworld3d/.env     # ACME_EMAIL・SMTP_*・MAIL_FROM・BACKUP_S3_* を書き込む
+cd /opt/empathyworld3d && sudo docker compose up -d --build
+sudo docker compose exec -u node app node scripts/create-admin.js <メールアドレス> 運営
+```
+
+`DOMAIN` には、ドメインを買わずに試せるよう `123-45-67-89.sslip.io` のような名前（サーバーの IP から作る無料の名前）が自動で入っています。このまま `https://123-45-67-89.sslip.io` で公開され、HTTPS の証明書も自動で取れます。独自ドメインを使うときは、DNS をサーバーの IP に向けてから `DOMAIN` を書き換えて `sudo docker compose up -d` し直します。
+
+**更新するとき**: `cd /opt/empathyworld3d && sudo git pull && sudo docker compose up -d --build`
+
+**正式公開に切り替えるとき**: `.env` の `DEMO_MODE=0` にして `sudo docker compose up -d`。データはそのまま残ります。
+
+**注意**: サーバーの OS の更新（`sudo apt update && sudo apt upgrade`）は自分で定期的に行ってください。外部の監視サービス（UptimeRobot など）に `https://<DOMAIN>/healthz` を登録しておくと、止まったときに気づけます。
+
+### 別の公開先: Fly.io（有料・月5〜7ドル程度）
+
+最初は「デモ公開（β版）」として世間に公開します。`DEMO_MODE=1` にすると、全ページの上部に「デモ公開中（β版）」の案内と β 表示が出て、利用規約にデモ期間の特約が加わります。デモ中のアカウントとモデルは、正式版にそのまま引き継ぎます（`DEMO_END_DATE=2027-03-31` のように書くと終了予定日も表示）。
+
+公開先は [Fly.io](https://fly.io/) を想定しています（`fly.toml` を用意済み）。東京リージョンで動き、HTTPS の証明書も自動です。費用の目安は月 5〜7 ドル程度（メモリ 1GB のマシン 1 台＋ディスク 3GB）です。
+
+**用意するもの**（契約はご自身で行ってください）
+
+| 用意するもの | おすすめ | 用途 |
+|---|---|---|
+| Fly.io のアカウント | 支払い用のカード登録が必要 | サイトを動かす |
+| メール送信 | [Resend](https://resend.com/)（無料枠あり・設定が簡単） | メール確認・パスワード再設定・通知 |
+| 外部ストレージ | [Cloudflare R2](https://www.cloudflare.com/ja-jp/developer-platform/r2/)（10GB まで無料） | 毎日のバックアップの保管先 |
+
+**手順**（PowerShell）
+
+```powershell
+# 1. Fly.io のコマンドを入れて、ログインする
+iwr https://fly.io/install.ps1 -useb | iex
+fly auth login
+
+# 2. アプリを作る（名前は世界で1つ。決めた名前で fly.toml の app と BASE_URL を書き換える）
+fly launch --no-deploy --copy-config --name <アプリ名> --region nrt
+
+# 3. データを置くディスクを作る（3GB）
+fly volumes create ew3d_data --region nrt --size 3
+
+# 4. 秘密の設定を登録する（キーは openssl rand -hex 32 などで作り、パスワード管理アプリにも控える）
+fly secrets set DB_ENCRYPTION_KEY=<キー> SMTP_HOST=smtp.resend.com SMTP_PORT=587 SMTP_USER=resend SMTP_PASS=<ResendのAPIキー> MAIL_FROM="EmpathyWorld3D <no-reply@<送信用ドメイン>>" BACKUP_S3_BUCKET=<R2のバケット名> BACKUP_S3_ENDPOINT=https://<アカウントID>.r2.cloudflarestorage.com BACKUP_S3_REGION=auto BACKUP_S3_ACCESS_KEY_ID=<R2のキー> BACKUP_S3_SECRET_ACCESS_KEY=<R2の秘密キー>
+
+# 5. 公開する
+fly deploy
+
+# 6. 運営者アカウントを作る（パスワードは聞かれたら入力。ログイン後、運営メニューの前に 2 段階認証を設定）
+fly ssh console
+setpriv --reuid=node --regid=node --init-groups node scripts/create-admin.js <メールアドレス> 運営
+exit
+```
+
+サーバー上でコマンドを実行するときは、上のように `setpriv --reuid=node --regid=node --init-groups` を付けて node ユーザーで実行してください（root で実行するとファイルの持ち主が変わり、サイトが書き込めなくなることがあります）。
+
+`https://<アプリ名>.fly.dev` で公開されます。独自ドメインを使う場合は `fly certs add <ドメイン>` で証明書を追加し、`BASE_URL` を書き換えます。外部の監視サービス（UptimeRobot など）に `/healthz` を登録しておくと、止まったときに気づけます。
+
+**Fly.io での違い**: HTTPS は Fly.io が担当するので Caddy は使いません。ディスクは 1 台のマシンにしか付けられないため、定期バックアップは Web サーバーの中で動かします（`BACKUP_IN_APP=1`）。メモリを多く使う ClamAV は動かさず、組み込みのファイル検査（実行ファイル・EICAR・ZIP の危険なファイル）だけになります。
+
+**正式公開に切り替えるとき**: `fly.toml` の `DEMO_MODE` を `"0"` にして `fly deploy` するだけです。データはそのまま残ります。
 
 ### 本番公開（Docker + HTTPS）
 
@@ -171,7 +270,7 @@ cp .env.example .env
 # .env を編集: DOMAIN・ACME_EMAIL・SMTP_* を設定し、DB_ENCRYPTION_KEY には次の出力を貼る
 openssl rand -hex 32
 docker compose up -d --build
-docker compose exec app node scripts/create-admin.js admin@your-domain.example
+docker compose exec -u node app node scripts/create-admin.js admin@your-domain.example
 ```
 
 数十秒で `https://<DOMAIN>` から利用できます。証明書は Caddy が期限前に自動更新します（`caddy-data` ボリュームに保存。消すと再取得になります）。
@@ -201,6 +300,8 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `DISK_WARN_PERCENT` | 10 | 保存領域の空きがこの割合を下回ったら知らせる |
 | `ALERT_WEBHOOK_URL` | （なし） | 監視の通知を送る Slack / Discord の Webhook URL |
 | `RETENTION_DAYS` / `RETENTION_WARN_DAYS` | 30 / 7 | 更新がないとモデルを削除するまでの日数と、予告メールを送る日数 |
+| `DEMO_MODE` / `DEMO_END_DATE` | 0 / （なし） | デモ公開（β版）の案内を出す / 終了予定日 |
+| `BACKUP_IN_APP` | 0 | 定期バックアップを Web サーバーの中で動かす（Fly.io 向け） |
 | `ADMIN_REQUIRE_2FA` | 1 | `0` で運営者の2段階認証の必須化を外す（開発時の確認用。本番では外さない） |
 | `AUTO_THUMBNAILS` | 1 | `0` でサーバー側のサムネイル自動作成を止める |
 | `THUMBNAIL_TIMEOUT_SEC` | 60 | サムネイル 1 件の作成にかけてよい最大秒数 |

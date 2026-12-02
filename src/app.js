@@ -120,6 +120,8 @@ export function createApp(config) {
     res.locals.path = req.path;
     res.locals.query = req.query;
     res.locals.maintenance = config.maintenance;
+    res.locals.demoMode = config.demoMode;
+    res.locals.demoEndDate = config.demoEndDate;
     res.locals.siteNotice = getSetting(db, 'site_notice', '');
     res.locals.CATEGORIES = CATEGORIES;
     res.locals.LICENSES = LICENSES;

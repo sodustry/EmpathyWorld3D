@@ -1,7 +1,7 @@
 // 2段階認証を解除する（最後の手段）。運営者が認証アプリも予備コードも使えなくなり、
 // ほかに解除できる運営者もいない場合に、サーバー上で実行する。
 //   npm run reset-2fa -- <メールアドレス>
-// Docker: docker compose exec app node scripts/reset-2fa.js <メールアドレス>
+// Docker: docker compose exec -u node app node scripts/reset-2fa.js <メールアドレス>
 // 実行前に、本人であることを必ず確かめること。実行内容は監査ログに残る。
 import { loadConfig } from '../src/config.js';
 import { openDatabase } from '../src/db.js';

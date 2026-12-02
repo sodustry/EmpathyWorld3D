@@ -1,0 +1,40 @@
+# Fly.io でデモ公開（β版）するための設定。手順は README の「デモ公開（Fly.io）」を参照。
+# app の名前は世界で 1 つだけなので、`fly launch` のときに決めた名前に書き換える。
+app = "empathyworld3d"
+primary_region = "nrt" # 東京
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  TRUST_PROXY = "1"           # Fly.io の入口（プロキシ）1 段を経由する
+  BASE_URL = "https://empathyworld3d.fly.dev" # 独自ドメインを使うときは書き換える
+  DEMO_MODE = "1"             # デモ公開（β版）の案内を出す。正式公開で "0" に
+  BACKUP_IN_APP = "1"         # 定期バックアップを Web サーバーの中で動かす
+  BACKUP_DIR = "/app/data/backups"
+  TZ = "Asia/Tokyo"
+  # ClamAV は Fly.io では動かさない（メモリを多く使うため）。組み込みの検査は常に動く
+
+# 投稿データ・DB・サーバー内のバックアップを置くディスク（`fly volumes create ew3d_data` で作る）
+[mounts]
+  source = "ew3d_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true          # HTTP は HTTPS に転送。証明書は Fly.io が自動で用意する
+  auto_stop_machines = "off"  # 定期バックアップ・保存期限の点検のため、止めずに動かし続ける
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"              # サムネイルの自動作成で一時的にメモリを使うため

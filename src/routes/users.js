@@ -5,6 +5,7 @@ import {
   EMAIL_RE,
   PASSWORD_MIN,
   destroySession,
+  createSession,
   destroyUserSessions,
   hashPassword,
   requireLogin,
@@ -206,8 +207,11 @@ export default function userRoutes() {
         req.user.id,
       );
       audit(db, req, { action: 'user.password_change', targetType: 'user', targetId: req.user.id });
+      // 他の端末のログインは切り、この端末は新しいセッションで続ける
+      destroyUserSessions(db, req.user.id);
+      createSession(db, req.app.locals.config, res, req.user.id);
       await sendQuietly(req, passwordChangedMail(req.app.locals.config, { to: req.user.email, name: req.user.display_name }));
-      res.flash('success', 'パスワードを変更しました。');
+      res.flash('success', 'パスワードを変更しました。ほかの端末ではログアウトされました。');
       res.redirect('/settings');
     } catch (err) {
       next(err);

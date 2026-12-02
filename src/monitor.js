@@ -100,6 +100,9 @@ export class Monitor {
           )
           .run(String(path).slice(0, 300), stack, existing.id);
       } else {
+        // ブラウザーからの報告はだれでも送れるため、種類が増えすぎたら新しいものは記録しない
+        const clientRows = "SELECT COUNT(*) AS n FROM error_logs WHERE source = 'client' AND resolved_at IS NULL";
+        if (source === 'client' && this.db.prepare(clientRows).get().n >= 500) return null;
         this.db
           .prepare('INSERT INTO error_logs (fingerprint, source, message, stack, path) VALUES (?, ?, ?, ?, ?)')
           .run(fp, source, message, stack, String(path).slice(0, 300));

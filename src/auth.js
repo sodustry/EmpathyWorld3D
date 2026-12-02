@@ -185,7 +185,10 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PASSWORD_MIN = 8;
 
 /** ログイン後のリダイレクト先を同一サイト内のパスに限定する。 */
-export function safeNext(next) {
-  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/';
+export function safeNext(next, fallback = '/') {
+  // "/\evil" や "/<タブ>/evil" はブラウザーが "//evil"（別のサイト）と解釈するため、バックスラッシュと制御文字も拒否する
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(next)) {
+    return fallback;
+  }
   return next;
 }

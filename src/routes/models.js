@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { audit } from '../audit.js';
-import { requireCanPost, verifyCsrf } from '../auth.js';
+import { requireCanPost, safeNext, verifyCsrf } from '../auth.js';
 import { getCategory, getFormat, getLicense, getReportReason } from '../catalog.js';
 import { UploadRejected, formatBytes, removeQuietly, validateModelFile, validateThumbnail } from '../files.js';
 import {
@@ -424,7 +424,7 @@ export default function modelRoutes() {
     );
     audit(db, req, { action: 'model.visibility', targetType: 'model', targetId: model.id, detail: { from: model.visibility, to: visibility } });
     res.flash('success', visibility === 'public' ? 'モデルを公開しました。' : 'モデルを非公開にしました。');
-    res.redirect(safeBack(req.body.back, `/models/${model.id}`));
+    res.redirect(safeNext(req.body.back, `/models/${model.id}`));
   });
 
   // 削除は投稿制限中でも行えるようにする（自分のデータを消す権利を妨げない）。
@@ -505,8 +505,4 @@ export default function modelRoutes() {
   });
 
   return router;
-}
-
-function safeBack(value, fallback) {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : fallback;
 }

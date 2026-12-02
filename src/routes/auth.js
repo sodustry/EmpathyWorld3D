@@ -61,6 +61,21 @@ export default function authRoutes() {
     limit: 10,
     message: 'ログインの試行回数が多すぎます。15分ほど待ってから再度お試しください。',
   });
+  // 同じアカウントへの試行は、IP アドレスが違っても 15分に 20 回まで（失敗だけ数える）
+  const accountLoginInner = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 20,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => `account:${String(req.body?.email ?? '').trim().toLowerCase()}`,
+    handler: (req, res) =>
+      res.status(429).render('error', {
+        title: '操作が多すぎます',
+        message: 'このアカウントへのログインの失敗が続いたため、一時的に受け付けを止めています。15分ほど待ってから再度お試しください。パスワードを忘れた場合は再設定してください。',
+      }),
+  });
+  const accountLoginLimiter = (req, res, next) => (req.app.locals.config.rateLimit ? accountLoginInner(req, res, next) : next());
   const signupLimiter = makeLimiter({
     windowMs: 60 * 60_000,
     limit: 10,
@@ -119,7 +134,7 @@ export default function authRoutes() {
     res.render('login', { title: 'ログイン', errors: [], values: {}, next: safeNext(req.query.next) });
   });
 
-  router.post('/login', loginLimiter, async (req, res, next) => {
+  router.post('/login', loginLimiter, accountLoginLimiter, async (req, res, next) => {
     try {
       const { db, config } = req.app.locals;
       const email = String(req.body.email ?? '').trim();
@@ -224,7 +239,8 @@ export default function authRoutes() {
       if (user) {
         const token = issueToken(db, user.id, 'reset');
         const url = `${config.baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
-        await sendQuietly(req, passwordResetMail(config, { to: user.email, name: user.display_name, url }));
+        // 応答時間から登録の有無が分からないよう、送信の完了を待たない
+        void sendQuietly(req, passwordResetMail(config, { to: user.email, name: user.display_name, url }));
         audit(db, req, { action: 'user.password_reset_requested', targetType: 'user', targetId: user.id });
       }
       // 登録の有無が分からないよう、結果は常に同じ表示にする

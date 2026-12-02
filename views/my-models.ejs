@@ -3,6 +3,7 @@
   <h1>マイモデル</h1>
   <a class="btn btn-primary" href="/upload">新しく投稿する</a>
 </div>
+<p class="small retention-note">投稿したモデルは、<strong><%= retentionDays %>日に1回以上</strong>ログイン（またはログインした状態で利用）すると保存が更新されます。<% if (retentionDeadline) { %>次の期限: <strong><%= formatDate(retentionDeadline) %></strong>（今日ご利用いただいたので更新済みです）。<% } %>期限までに更新がないと、モデルは削除されます（7日前にメールでお知らせします）。</p>
 <p class="muted small">保存容量: <%= formatBytes(used) %> / <%= formatBytes(quota) %> 使用中</p>
 <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="<%= quota %>" aria-valuenow="<%= used %>" aria-label="保存容量の使用量"><span style="width: <%= Math.min(100, used / quota * 100).toFixed(1) %>%"></span></div>
 <% if (models.length === 0) { %>

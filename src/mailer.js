@@ -109,6 +109,21 @@ export function reportNotificationMail(config, { to, report, reasonName, model, 
   };
 }
 
+export function retentionWarningMail(config, { to, name, deadline, models }) {
+  return {
+    to,
+    subject: `【${config.siteName}】あと7日で投稿したモデルが削除されます`,
+    text: `${name} さん
+
+${config.siteName} では、1か月に1回以上ログイン（またはログインした状態でサイトを利用）していただくことで、投稿したモデルの保存を更新しています。
+
+あなたのアカウントは ${deadline} までに更新がないと、投稿したモデル ${models} 件が削除されます（アカウントは残ります）。
+
+残す場合は、期限までに次のページからログインしてください。
+${config.baseUrl}/login${footer(config)}`,
+  };
+}
+
 /** 運営者向け: 監視の通知（エラー・空き容量・エラー率など）。 */
 export function alertMail(config, { to, subject, lines }) {
   return {

@@ -66,6 +66,11 @@ export function loadConfig(overrides = {}) {
 
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',
 
+    // データの保存: 最後の更新（ログイン・利用）から RETENTION_DAYS 日たつと、その人のモデルを削除する
+    retentionDays: int(env.RETENTION_DAYS, 30),
+    retentionWarnDays: int(env.RETENTION_WARN_DAYS, 7),
+    retentionIntervalMs: int(env.RETENTION_CHECK_MIN, 60) * 60_000, // 点検の間隔（0 で止める）
+
     // 監視: 自動点検の間隔（0 で止める）、通知先の Webhook（Slack / Discord など。任意）
     monitorIntervalMs: int(env.MONITOR_INTERVAL_SEC, 300) * 1000,
     alertWebhookUrl: env.ALERT_WEBHOOK_URL ?? '',

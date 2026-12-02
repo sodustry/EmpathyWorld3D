@@ -153,7 +153,7 @@ export default function modelRoutes() {
     });
   };
 
-  router.get('/upload', requireCanPost, (req, res) => renderUpload(req, res, 200, [], { visibility: 'public' }));
+  router.get('/upload', requireCanPost, (req, res) => renderUpload(req, res, 200, [], { visibility: 'public', license: 'CC0-1.0' }));
 
   router.post('/upload', requireCanPost, uploadLimiter, runUpload, async (req, res, next) => {
     const { db, config } = req.app.locals;

@@ -29,7 +29,7 @@
     <label class="license-option">
       <input type="radio" name="license" value="<%= l.id %>" <%= values.license === l.id ? 'checked' : '' %> required>
       <span class="license-option-body">
-        <strong><%= l.name %></strong>
+        <strong><%= l.name %><%= l.id === 'CC0-1.0' ? '（おすすめ・最も自由に使える）' : '' %></strong>
         <%- include('license-badges', { license: l, compact: true }) %>
         <span class="small muted"><%= l.summary %></span>
       </span>

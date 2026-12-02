@@ -65,6 +65,12 @@ export function createSession(db, config, res, userId) {
     expires,
   );
   res.cookie(SESSION_COOKIE, token, cookieOptions(config, SESSION_DAYS * 86400_000));
+  renewAccount(db, userId);
+}
+
+/** ログイン・利用があったことを記録し、保存期限を延ばす。 */
+export function renewAccount(db, userId) {
+  db.prepare("UPDATE users SET renewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), retention_warned_at = NULL WHERE id = ?").run(userId);
 }
 
 export function destroySession(db, config, req, res) {
@@ -102,6 +108,11 @@ export function sessionMiddleware(db, config) {
         const { csrf_token: csrfToken, expires_at: _expires, password_hash: _ph, totp_secret: _ts, totp_pending_secret: _tp, ...user } = row;
         req.user = user;
         req.csrfToken = csrfToken;
+        // ログインしたまま使っている人も更新扱いにする（書き込みは 1 日 1 回まで）
+        if (!user.renewed_at || Date.now() - Date.parse(user.renewed_at) > 86400_000) {
+          renewAccount(db, user.id);
+          user.renewed_at = new Date().toISOString();
+        }
       }
     }
 

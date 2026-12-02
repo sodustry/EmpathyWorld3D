@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS users (
   totp_pending_secret TEXT,
   totp_enabled_at TEXT,
   totp_last_step INTEGER NOT NULL DEFAULT 0,
+  renewed_at    TEXT,
+  retention_warned_at TEXT,
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
@@ -240,6 +242,12 @@ function migrateBeforeSchema(db) {
     // メール確認機能の導入前に登録済みのアカウントは確認済みとして扱う
     const since = columns.includes('created_at') ? 'created_at' : "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
     db.exec(`UPDATE users SET email_verified_at = ${since} WHERE email_verified_at IS NULL`);
+  }
+  if (!columns.includes('renewed_at')) {
+    // 月ごとの更新（期限内にログイン・利用がないとモデルを削除）。導入時点の利用者には丸1か月の猶予を与える
+    db.exec('ALTER TABLE users ADD COLUMN renewed_at TEXT');
+    db.exec('ALTER TABLE users ADD COLUMN retention_warned_at TEXT');
+    db.exec("UPDATE users SET renewed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')");
   }
   if (!columns.includes('totp_secret')) {
     // 2段階認証

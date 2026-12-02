@@ -10,6 +10,7 @@ import { getSetting, openDatabase } from './db.js';
 import { formatBytes } from './files.js';
 import { createMailer } from './mailer.js';
 import { Monitor } from './monitor.js';
+import { retentionDeadline, startRetentionJob } from './retention.js';
 import { makeLimiter } from './routes/auth.js';
 import { ThumbnailQueue } from './thumbnails.js';
 import { cleanupExpiredTokens } from './tokens.js';
@@ -44,6 +45,7 @@ export function createApp(config) {
   const monitor = new Monitor({ db, config, mailer: app.locals.mailer });
   app.locals.monitor = monitor;
   monitor.start();
+  app.locals.retentionTimer = startRetentionJob(app);
   app.locals.thumbnails = new ThumbnailQueue({ db, config, log: config.env === 'test' ? () => {} : console.log });
   if (config.autoThumbnails) {
     // 起動時に、サムネイルのない既存モデルの分も作る（裏で 1 件ずつ）
@@ -134,6 +136,8 @@ export function createApp(config) {
       userQuotaBytes: config.userQuotaBytes,
     };
     res.locals.contactEmail = config.contactEmail;
+    res.locals.retentionDays = config.retentionDays;
+    res.locals.retentionDeadline = req.user?.renewed_at ? retentionDeadline(req.user.renewed_at, config).toISOString() : null;
     res.locals.title = '';
     res.locals.flash = null;
     if (req.cookies?.ew3d_flash) {

@@ -19,7 +19,8 @@ export async function startServer(overrides = {}) {
     mailTransport,
     autoThumbnails: false, // サムネイルの自動作成は、それを確かめるテストでだけ有効にする
     requireAdmin2fa: false,
-    monitorIntervalMs: 0, // 定期点検はテストでは動かさない // 運営者の2段階認証の必須化は、それを確かめるテストでだけ有効にする
+    monitorIntervalMs: 0,
+    retentionIntervalMs: 0, // 保存期限の点検はテストから直接呼ぶ // 定期点検はテストでは動かさない // 運営者の2段階認証の必須化は、それを確かめるテストでだけ有効にする
     ...overrides,
   });
   config.dbPath = path.join(dataDir, 'test.db');

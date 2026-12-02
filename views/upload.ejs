@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <h1>モデルを投稿</h1>
-<p class="muted">投稿は無料です。公開したモデルは、選んだ利用条件の範囲で誰でも無料でダウンロードできるようになります。</p>
+<p class="muted">投稿は無料です。投稿したモデルは期限なく保存されますが、<%= retentionDays %>日に1回以上ログインして保存を更新してください（更新がないとモデルが削除されます）。公開したモデルは、選んだ利用条件の範囲で誰でも無料でダウンロードできるようになります。</p>
 <%- include('partials/errors') %>
 
 <form id="upload-form" class="form" action="/upload" method="post" enctype="multipart/form-data"

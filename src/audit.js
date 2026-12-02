@@ -28,6 +28,7 @@ export const AUDIT_LABELS = {
   'user.2fa_recovery_used': '予備コードでログイン',
   'user.2fa_recovery_regenerate': '予備コードの作り直し',
   'admin.2fa_reset': '運営: 2段階認証の解除',
+  'system.retention_delete': '保存期限切れによるモデル削除',
   'user.profile_update': 'プロフィール更新',
   'user.password_change': 'パスワード変更',
   'user.delete': 'アカウント削除',

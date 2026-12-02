@@ -200,6 +200,7 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `MONITOR_INTERVAL_SEC` | 300 | 定期点検の間隔（0 で止める） |
 | `DISK_WARN_PERCENT` | 10 | 保存領域の空きがこの割合を下回ったら知らせる |
 | `ALERT_WEBHOOK_URL` | （なし） | 監視の通知を送る Slack / Discord の Webhook URL |
+| `RETENTION_DAYS` / `RETENTION_WARN_DAYS` | 30 / 7 | 更新がないとモデルを削除するまでの日数と、予告メールを送る日数 |
 | `ADMIN_REQUIRE_2FA` | 1 | `0` で運営者の2段階認証の必須化を外す（開発時の確認用。本番では外さない） |
 | `AUTO_THUMBNAILS` | 1 | `0` でサーバー側のサムネイル自動作成を止める |
 | `THUMBNAIL_TIMEOUT_SEC` | 60 | サムネイル 1 件の作成にかけてよい最大秒数 |
@@ -220,17 +221,18 @@ Caddy 以外（nginx、クラウドのロードバランサーなど）で HTTPS
 | `CONTACT_EMAIL` | support@example.com | 問い合わせ窓口として表示するアドレス |
 | `SITE_NAME` | EmpathyWorld3D | サイト名 |
 
-## サービス開始前に決めること（要件定義書 §11）
+## サービス開始前に決めること（要件定義書 §11・§12）
 
-実装では仮の値・草案を入れています。確定したら次の場所を更新してください。
-
-- 標準ライセンスと条件 → `src/catalog.js` の `LICENSES`、`views/pages/licenses.ejs`（法務確認が必要）
-- 利用規約・権利侵害申し立ての手順 → `views/pages/terms.ejs`、`views/pages/help.ejs`（画面に「草案」と表示しています）
-- 対応形式・アーカイブの扱い → `src/catalog.js` の `FORMATS`、`src/files.js`
-- 容量上限 → 環境変数 `MAX_MODEL_MB` / `USER_QUOTA_MB`
-- 登録方式 → 現在はメールアドレス＋パスワード（メール確認あり）。外部認証（Google など）は未実装
-- 対象地域・言語・年齢制限 → 現在は日本語のみ・日時は日本時間表示
-- データ保存期間・バックアップ頻度・稼働目標 → `views/pages/privacy.ejs` と運用設定
+| 項目 | 状態 |
+|---|---|
+| 利用条件（ライセンス） | **決定:** できるだけ緩く。投稿時の既定は CC0（最も自由に使える）。他のライセンスも選べる（`src/catalog.js`） |
+| データの保存期間 | **決定:** 期限なく保存。ただしアカウントごとに `RETENTION_DAYS`（30）日に1回以上のログイン・利用で更新が必要。7日前にメールで予告し、期限を過ぎたらその人のモデルを削除（アカウントは残す） |
+| 商標「EmpathyWorld3D」 | **確認済み** |
+| 利用規約・権利侵害申し立ての手順 | 草案（`views/pages/terms.ejs`・`help.ejs`）。法務確認が必要 |
+| 容量の上限 | 検討中（`MAX_MODEL_MB` / `USER_QUOTA_MB`） |
+| サーバー・ドメイン・メール送信・外部ストレージ | 検討中 |
+| 暗号化キーとバックアップの保管先 | 検討中 |
+| 対象地域・言語・年齢制限 | 現在は日本語のみ・日時は日本時間表示 |
 
 ## ディレクトリ構成
 

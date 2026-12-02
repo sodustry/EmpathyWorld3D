@@ -4,3 +4,4 @@ backups/
 .env
 *.log
 .dbkey
+/3Dモデル/
